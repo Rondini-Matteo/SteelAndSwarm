@@ -1,0 +1,35 @@
+{
+  "waveDuration": 30,
+  "baseInterval": 1.4,
+  "minInterval": 0.35,
+  "intervalMultiplierPerWave": 0.9,
+  "baseMaxActive": 40,
+  "maxActivePerWave": 5,
+  "maxActiveCap": 120,
+  "hpMultiplierPerWave": 1.15,
+  "speedMultiplierPerWave": 1.03,
+  "spawnCountBase": 1,
+  "spawnCountPerWave": 1,
+  "maxSpawnCount": 5,
+  "earlyWaveSpawnBoost": {
+    "waves": 3,
+    "spawnCountBonus": 1,
+    "intervalMultiplier": 0.9,
+    "activeLimitBonus": 10
+  },
+  "waveProgressTarget": 10,
+  "waveProgressPerWave": 10,
+  "waveProgressOffset": 100,
+  "bossSpawnMultiplier": 0.3,
+  "boss": {
+    "baseHp": 500,
+    "baseDamage": 20,
+    "baseSpeed": 40,
+    "radius": 30,
+    "xpValue": 100,
+    "hpMultiplierPerWave": 1.3,
+    "damageMultiplierPerWave": 1.2,
+    "color": "#8b0000",
+    "accentColor": "#ffd700"
+  }
+}

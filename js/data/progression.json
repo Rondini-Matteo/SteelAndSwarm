@@ -1,0 +1,152 @@
+{
+  "choiceCount": 3,
+  "xp": {
+    "baseToNext": 20,
+    "growth": 1.35,
+    "maxPickups": 120,
+    "radius": 6,
+    "magnetRadius": 110,
+    "magnetSpeed": 260,
+    "color": "#7fc8f8"
+  },
+  "healing": {
+    "interval": 8,
+    "hpPerTick": 3
+  },
+  "chainLightning": {
+    "range": 150,
+    "damageMultiplier": 0.5,
+    "maxJumps": 5
+  },
+  "upgrades": [
+    {
+      "id": "damage",
+      "name": "Sharper Bolts",
+      "description": "Deal 20% more damage.",
+      "target": "weapon",
+      "stat": "damage",
+      "operation": "multiply",
+      "value": 1.2,
+      "maxLevel": 5
+    },
+    {
+      "id": "haste",
+      "name": "Quick Draw",
+      "description": "Reduce attack cooldown by 10%.",
+      "target": "weapon",
+      "stat": "cooldown",
+      "operation": "multiply",
+      "value": 0.9,
+      "min": 0.15,
+      "maxLevel": 5
+    },
+    {
+      "id": "speed",
+      "name": "Knight's Stride",
+      "description": "Move 10% faster.",
+      "target": "player",
+      "stat": "speed",
+      "operation": "multiply",
+      "value": 1.1,
+      "maxLevel": 5
+    },
+    {
+      "id": "armor",
+      "name": "Reinforced Armor",
+      "description": "Gain 20 max HP and heal 20.",
+      "target": "player",
+      "stat": "maxHp",
+      "operation": "add",
+      "value": 20,
+      "heal": 20,
+      "maxLevel": 5
+    },
+    {
+      "id": "magnet",
+      "name": "Lucky Charm",
+      "description": "Increase pickup magnet radius by 25%.",
+      "target": "pickups",
+      "stat": "magnetRadius",
+      "operation": "multiply",
+      "value": 1.25,
+      "maxLevel": 5
+    },
+    {
+      "id": "war_chest",
+      "name": "War Chest",
+      "description": "Increase this run's score by 25%.",
+      "target": "run",
+      "stat": "scoreMultiplier",
+      "operation": "multiply",
+      "value": 1.25,
+      "maxLevel": 5
+    },
+    {
+      "id": "piercing",
+      "name": "Piercing Bolts",
+      "description": "Projectiles pierce 1 additional enemy.",
+      "target": "weapon",
+      "stat": "pierce",
+      "operation": "add",
+      "value": 1,
+      "maxLevel": 5
+    },
+    {
+      "id": "field_dressing",
+      "name": "Field Dressing",
+      "description": "Regain 3 HP every 8 seconds; each level shortens the interval.",
+      "target": "run",
+      "stat": "healLevel",
+      "operation": "add",
+      "value": 1,
+      "maxLevel": 5
+    },
+    {
+      "id": "chain_lightning",
+      "name": "Chain Lightning",
+      "description": "Primary hits arc to 1 additional enemy per level, dealing 50% damage.",
+      "target": "run",
+      "stat": "chainLightningLevel",
+      "operation": "add",
+      "value": 1,
+      "maxLevel": 5
+    },
+    {
+      "id": "dodge",
+      "name": "Swift Evasion",
+      "description": "Gain 10% chance to dodge damage, up to 60%.",
+      "target": "player",
+      "stat": "dodge",
+      "operation": "add",
+      "value": 10,
+      "min": 10,
+      "max": 60,
+      "maxLevel": 5
+    },
+    {
+      "id": "critical_chance",
+      "name": "Critical Strike",
+      "description": "Gain 10% critical hit chance; critical hits deal 2x damage, up to 50%.",
+      "target": "player",
+      "stat": "criticalChance",
+      "operation": "add",
+      "value": 10,
+      "min": 1,
+      "max": 50,
+      "maxLevel": 5
+    },
+    {
+      "id": "critical_base",
+      "name": "Critical Foundation",
+      "description": "Increase starting critical chance by 1.8% per shop level, up to 10% at level 5.",
+      "target": "player",
+      "stat": "criticalChance",
+      "operation": "add",
+      "value": 1.8,
+      "min": 1,
+      "max": 50,
+      "maxLevel": 5,
+      "shopOnly": true
+    }
+  ]
+}

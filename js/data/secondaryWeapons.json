@@ -1,0 +1,123 @@
+{
+  "leveling": {
+    "maxLevel": 5,
+    "startLevel": 1,
+    "bossDefeatsPerLevel": 2,
+    "description": "Run-scoped secondary weapon levels. Bosses spawn once per wave (waves.json), so one level every 2 boss defeats reaches the level 5 cap around wave 9, before later waves become very long. Choices within the 2-3 range were evaluated; 2 keeps leveling relevant without outpacing boss pacing."
+  },
+  "weapons": {
+    "aura_field": {
+      "id": "aura_field",
+      "name": "Aura Field",
+      "description": "Damage and ignite all enemies inside a circular field around the knight. Higher levels increase damage, area, and tick speed.",
+      "damage": 12,
+      "radius": 90,
+      "tickRate": 0.5,
+      "color": "#7fc8f8",
+      "burn": {
+        "damageRatio": 0.25,
+        "duration": 3,
+        "tickRate": 0.5,
+        "maxStacks": 3,
+        "color": "#ff6b35"
+      },
+      "levelScaling": {
+        "damage": { "operation": "add", "value": 3 },
+        "radius": { "operation": "add", "value": 8 },
+        "tickRate": { "operation": "multiply", "value": 0.94, "min": 0.2 }
+      }
+    },
+    "twin_shot": {
+      "id": "twin_shot",
+      "name": "Twin Shot",
+      "description": "Fire parallel projectiles; each projectile that hits an enemy restores HP once. Higher levels increase damage, firing speed, and projectile count.",
+      "damage": 14,
+      "pierce": 0,
+      "projectileSpeed": 620,
+      "projectileCount": 2,
+      "cooldown": 0.8,
+      "lifestealPerShot": 0.5,
+      "color": "#e3c565",
+      "projectileRadius": 4,
+      "projectileLifetime": 1.4,
+      "projectileSpacing": 18,
+      "pattern": "parallel",
+      "spread": 0,
+      "burstVolleys": 1,
+      "burstInterval": 0,
+      "maxProjectiles": 32,
+      "levelScaling": {
+        "damage": { "operation": "add", "value": 3 },
+        "cooldown": { "operation": "multiply", "value": 0.92, "min": 0.3 },
+        "projectileCount": { "operation": "add", "value": 1, "everyLevels": 2, "max": 4 }
+      }
+    }
+  },
+  "evolutions": [
+    {
+      "id": "impaler_crossfire",
+      "primary": "impaler_longbow",
+      "secondary": "twin_shot",
+      "secondaryLevel": 5,
+      "name": "Impaler Crossfire",
+      "description": "Twin Shot evolves into four diagonal shots rotated 45° from the Impaler Longbow's cardinal cross, covering the gaps between its shots.",
+      "secondaryOverrides": {
+        "pattern": "cross",
+        "projectileCount": 4,
+        "angleOffset": 45
+      }
+    },
+    {
+      "id": "sunfire_barrage",
+      "primary": "sunfire_crossbow",
+      "secondary": "twin_shot",
+      "secondaryLevel": 5,
+      "name": "Sunfire Barrage",
+      "description": "Twin Shot fires four sequential forward volleys of three projectiles each.",
+      "secondaryOverrides": {
+        "pattern": "forward",
+        "projectileCount": 3,
+        "spread": 0.16,
+        "burstVolleys": 4,
+        "burstInterval": 0.08
+      }
+    },
+    {
+      "id": "impaler_aura_trail",
+      "primary": "impaler_longbow",
+      "secondary": "aura_field",
+      "secondaryLevel": 5,
+      "name": "Impaler Aura Trail",
+      "description": "The centered Aura Field remains active, and each Impaler Longbow projectile also carries a small damaging aura.",
+      "projectileAura": {
+        "name": "Impaler Aura Trail",
+        "radius": 30,
+        "damage": 3,
+        "tickRate": 0.3,
+        "color": "#7fc8f8"
+      }
+    },
+    {
+      "id": "sunfire_aura_trail",
+      "primary": "sunfire_crossbow",
+      "secondary": "aura_field",
+      "secondaryLevel": 5,
+      "name": "Sunfire Aura Trail",
+      "description": "The centered Aura Field remains active, and each Sunfire Crossbow projectile also carries a small fiery damaging aura that ignites enemies.",
+      "projectileAura": {
+        "name": "Sunfire Aura Trail",
+        "radius": 34,
+        "damage": 3,
+        "tickRate": 0.3,
+        "color": "#ff9f43",
+        "burn": {
+          "damageRatio": 0.5,
+          "duration": 2,
+          "tickRate": 0.5,
+          "maxStacks": 2,
+          "color": "#ff6b35"
+        }
+      }
+    }
+  ]
+}

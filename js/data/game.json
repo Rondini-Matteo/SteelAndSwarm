@@ -1,0 +1,279 @@
+{
+  "logicalWidth": 960,
+  "logicalHeight": 540,
+  "arenaPadding": 24,
+  "input": {
+    "pointerDeadzone": 0.15
+  },
+  "player": {
+    "speed": 220,
+    "radius": 18,
+    "maxHp": 100,
+    "damageCooldown": 0.8,
+    "dodge": 10,
+    "maxDodgeChance": 60,
+    "dodgeInvulnerability": 0.4,
+    "criticalChance": 1,
+    "maxCriticalChance": 50,
+    "criticalMultiplier": 2,
+    "bodyColor": "#d8dee9",
+    "accentColor": "#c9a227",
+    "swordColor": "#f5f5f5"
+  },
+  "combat": {
+    "spatialCellSize": 64
+  },
+  "audio": {
+    "masterVolume": 0.3,
+    "sounds": {
+      "shoot": { "type": "square", "frequency": 540, "endFrequency": 240, "duration": 0.07, "volume": 0.18, "minInterval": 0.09 },
+      "secondaryShoot": { "type": "triangle", "frequency": 720, "endFrequency": 480, "duration": 0.06, "volume": 0.12, "minInterval": 0.12 },
+      "hit": { "type": "triangle", "frequency": 180, "endFrequency": 90, "duration": 0.05, "volume": 0.12, "minInterval": 0.05 },
+      "kill": { "type": "square", "frequency": 300, "endFrequency": 120, "duration": 0.09, "volume": 0.14, "minInterval": 0.05 },
+      "hurt": { "type": "sawtooth", "frequency": 160, "endFrequency": 60, "duration": 0.25, "volume": 0.3 },
+      "heal": { "type": "sine", "frequency": 440, "endFrequency": 660, "duration": 0.18, "volume": 0.18 },
+      "pickup": { "type": "sine", "frequency": 880, "endFrequency": 1320, "duration": 0.05, "volume": 0.08, "minInterval": 0.12 },
+      "dodge": { "type": "sine", "frequency": 660, "endFrequency": 990, "duration": 0.08, "volume": 0.12, "minInterval": 0.15 },
+      "levelUp": {
+        "notes": [
+          { "type": "square", "frequency": 523, "duration": 0.09, "volume": 0.2 },
+          { "type": "square", "frequency": 659, "duration": 0.09, "volume": 0.2 },
+          { "type": "square", "frequency": 784, "duration": 0.14, "volume": 0.2 }
+        ]
+      },
+      "secondaryLevelUp": {
+        "notes": [
+          { "type": "triangle", "frequency": 587, "duration": 0.08, "volume": 0.18 },
+          { "type": "triangle", "frequency": 880, "duration": 0.12, "volume": 0.18 }
+        ]
+      },
+      "acquire": {
+        "notes": [
+          { "type": "triangle", "frequency": 392, "duration": 0.1, "volume": 0.2 },
+          { "type": "triangle", "frequency": 523, "duration": 0.1, "volume": 0.2 },
+          { "type": "triangle", "frequency": 784, "duration": 0.16, "volume": 0.2 }
+        ]
+      },
+      "bossSpawn": { "type": "sawtooth", "frequency": 110, "endFrequency": 55, "duration": 0.6, "volume": 0.35 },
+      "bossDefeated": {
+        "notes": [
+          { "type": "square", "frequency": 392, "duration": 0.12, "volume": 0.22 },
+          { "type": "square", "frequency": 523, "duration": 0.12, "volume": 0.22 },
+          { "type": "square", "frequency": 659, "duration": 0.2, "volume": 0.22 }
+        ]
+      },
+      "fusion": {
+        "notes": [
+          { "type": "triangle", "frequency": 330, "duration": 0.1, "volume": 0.2 },
+          { "type": "triangle", "frequency": 494, "duration": 0.1, "volume": 0.2 },
+          { "type": "triangle", "frequency": 660, "duration": 0.18, "volume": 0.2 }
+        ]
+      },
+      "fusionReady": {
+        "notes": [
+          { "type": "triangle", "frequency": 660, "duration": 0.08, "volume": 0.18 },
+          { "type": "triangle", "frequency": 880, "duration": 0.08, "volume": 0.18 },
+          { "type": "triangle", "frequency": 1320, "duration": 0.14, "volume": 0.18 }
+        ],
+        "minInterval": 0.5
+      },
+      "gameOver": {
+        "notes": [
+          { "type": "sawtooth", "frequency": 330, "duration": 0.2, "volume": 0.25 },
+          { "type": "sawtooth", "frequency": 262, "duration": 0.2, "volume": 0.25 },
+          { "type": "sawtooth", "frequency": 196, "duration": 0.4, "volume": 0.25 }
+        ]
+      },
+      "uiClick": { "type": "square", "frequency": 660, "duration": 0.04, "volume": 0.1, "minInterval": 0.05 }
+    },
+    "music": {
+      "volume": 1.0,
+      "stepDuration": 0.35,
+      "loopSteps": 32,
+      "lookaheadInterval": 25,
+      "scheduleAheadTime": 0.1,
+      "tracks": [
+        {
+          "name": "pad",
+          "type": "sine",
+          "volume": 0.32,
+          "attack": 0.5,
+          "release": 1.0,
+          "events": [
+            { "step": 0, "note": "C3", "duration": 8 },
+            { "step": 8, "note": "G2", "duration": 8 },
+            { "step": 16, "note": "A2", "duration": 8 },
+            { "step": 24, "note": "F2", "duration": 8 }
+          ]
+        },
+        {
+          "name": "arp",
+          "type": "triangle",
+          "volume": 0.25,
+          "attack": 0.01,
+          "release": 0.25,
+          "events": [
+            { "step": 0, "note": "C4", "duration": 1 },
+            { "step": 1, "note": "E4", "duration": 1 },
+            { "step": 2, "note": "G4", "duration": 1 },
+            { "step": 3, "note": "C5", "duration": 1 },
+            { "step": 4, "note": "G4", "duration": 1 },
+            { "step": 5, "note": "E4", "duration": 1 },
+            { "step": 6, "note": "C4", "duration": 1 },
+            { "step": 7, "note": "G3", "duration": 1 },
+            { "step": 8, "note": "G3", "duration": 1 },
+            { "step": 9, "note": "B3", "duration": 1 },
+            { "step": 10, "note": "D4", "duration": 1 },
+            { "step": 11, "note": "G4", "duration": 1 },
+            { "step": 12, "note": "D4", "duration": 1 },
+            { "step": 13, "note": "B3", "duration": 1 },
+            { "step": 14, "note": "G3", "duration": 1 },
+            { "step": 15, "note": "D3", "duration": 1 },
+            { "step": 16, "note": "A3", "duration": 1 },
+            { "step": 17, "note": "C4", "duration": 1 },
+            { "step": 18, "note": "E4", "duration": 1 },
+            { "step": 19, "note": "A4", "duration": 1 },
+            { "step": 20, "note": "E4", "duration": 1 },
+            { "step": 21, "note": "C4", "duration": 1 },
+            { "step": 22, "note": "A3", "duration": 1 },
+            { "step": 23, "note": "E3", "duration": 1 },
+            { "step": 24, "note": "F3", "duration": 1 },
+            { "step": 25, "note": "A3", "duration": 1 },
+            { "step": 26, "note": "C4", "duration": 1 },
+            { "step": 27, "note": "F4", "duration": 1 },
+            { "step": 28, "note": "C4", "duration": 1 },
+            { "step": 29, "note": "A3", "duration": 1 },
+            { "step": 30, "note": "F3", "duration": 1 },
+            { "step": 31, "note": "C3", "duration": 1 }
+          ]
+        }
+      ]
+    },
+    "musicBoss": {
+      "volume": 1.0,
+      "stepDuration": 0.25,
+      "loopSteps": 16,
+      "lookaheadInterval": 25,
+      "scheduleAheadTime": 0.1,
+      "fadeTime": 0.8,
+      "tracks": [
+        {
+          "name": "bass",
+          "type": "sawtooth",
+          "volume": 0.22,
+          "attack": 0.01,
+          "release": 0.08,
+          "events": [
+            { "step": 0, "note": "D2", "duration": 1 },
+            { "step": 1, "note": "D2", "duration": 1 },
+            { "step": 2, "note": "D2", "duration": 1 },
+            { "step": 3, "note": "D2", "duration": 1 },
+            { "step": 4, "note": "D2", "duration": 1 },
+            { "step": 5, "note": "D2", "duration": 1 },
+            { "step": 6, "note": "D2", "duration": 1 },
+            { "step": 7, "note": "D2", "duration": 1 },
+            { "step": 8, "note": "D2", "duration": 1 },
+            { "step": 9, "note": "D2", "duration": 1 },
+            { "step": 10, "note": "D2", "duration": 1 },
+            { "step": 11, "note": "D2", "duration": 1 },
+            { "step": 12, "note": "D2", "duration": 1 },
+            { "step": 13, "note": "D2", "duration": 1 },
+            { "step": 14, "note": "D2", "duration": 1 },
+            { "step": 15, "note": "D2", "duration": 1 }
+          ]
+        },
+        {
+          "name": "power",
+          "type": "sawtooth",
+          "volume": 0.14,
+          "attack": 0.01,
+          "release": 0.12,
+          "events": [
+            { "step": 0, "note": "D3", "duration": 2 },
+            { "step": 0, "note": "A3", "duration": 2 },
+            { "step": 4, "note": "D3", "duration": 2 },
+            { "step": 4, "note": "A3", "duration": 2 },
+            { "step": 8, "note": "D3", "duration": 2 },
+            { "step": 8, "note": "A3", "duration": 2 },
+            { "step": 12, "note": "D3", "duration": 2 },
+            { "step": 12, "note": "A3", "duration": 2 }
+          ]
+        },
+        {
+          "name": "lead",
+          "type": "square",
+          "volume": 0.12,
+          "attack": 0.01,
+          "release": 0.08,
+          "events": [
+            { "step": 0, "note": "D4", "duration": 1 },
+            { "step": 1, "note": "F4", "duration": 1 },
+            { "step": 2, "note": "A4", "duration": 1 },
+            { "step": 3, "note": "D5", "duration": 1 },
+            { "step": 4, "note": "A4", "duration": 1 },
+            { "step": 5, "note": "F4", "duration": 1 },
+            { "step": 6, "note": "D4", "duration": 1 },
+            { "step": 7, "note": "A3", "duration": 1 },
+            { "step": 8, "note": "D4", "duration": 1 },
+            { "step": 9, "note": "F4", "duration": 1 },
+            { "step": 10, "note": "A4", "duration": 1 },
+            { "step": 11, "note": "D5", "duration": 1 },
+            { "step": 12, "note": "F5", "duration": 1 },
+            { "step": 13, "note": "D5", "duration": 1 },
+            { "step": 14, "note": "A4", "duration": 1 },
+            { "step": 15, "note": "F4", "duration": 1 }
+          ]
+        }
+      ]
+    }
+  },
+  "effects": {
+    "chainDuration": 0.18,
+    "criticalDuration": 0.28,
+    "maxEffects": 96,
+    "segments": 5,
+    "jitter": 8,
+    "color": "#7fc8f8",
+    "criticalColor": "#ffd166",
+    "coreColor": "#e8f7ff",
+    "criticalCoreColor": "#ffffff",
+    "criticalRadius": 18,
+    "criticalFont": "bold 14px system-ui, sans-serif",
+    "criticalLabel": "CRIT",
+    "healingDuration": 0.7,
+    "healingColor": "#ff5c7a",
+    "healingSize": 10,
+    "healingOffset": 24,
+    "healingRise": 20,
+    "dodgeDuration": 0.6,
+    "dodgeColor": "#7fe8ff",
+    "dodgeFont": "bold 14px system-ui, sans-serif",
+    "dodgeLabel": "DODGE",
+    "dodgeOffset": 30,
+    "dodgeRise": 24
+  },
+  "scoring": {
+    "killPoints": 10,
+    "survivalPointsPerSecond": 2,
+    "waveScoreBonus": 25,
+    "coinDivisor": 100,
+    "waveBonusPerWave": 5
+  },
+  "hud": {
+    "height": 48,
+    "padding": 12,
+    "barHeight": 24,
+    "sectionGap": 12,
+    "backgroundColor": "#11121b",
+    "textColor": "#e8e3d3",
+    "barBackgroundColor": "#3b3540",
+    "barColor": "#c9a227",
+    "font": "14px system-ui, sans-serif"
+  },
+  "arena": {
+    "backgroundColor": "#171821",
+    "borderColor": "#c9a227",
+    "gridColor": "#242634",
+    "gridSize": 48
+  }
+}

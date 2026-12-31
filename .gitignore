@@ -1,0 +1,10 @@
+# OS noise
+Thumbs.db
+.DS_Store
+
+# Python build tooling
+__pycache__/
+*.pyc
+
+# Logs
+*.log

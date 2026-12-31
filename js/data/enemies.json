@@ -1,0 +1,68 @@
+{
+  "types": {
+    "rusher": {
+      "name": "Rusher",
+      "radius": 14,
+      "speed": 72,
+      "maxHp": 36,
+      "contactDamage": 8,
+      "xpValue": 5,
+      "color": "#b65c5c",
+      "accentColor": "#f0b0a0",
+      "ai": "chase"
+    },
+    "tank": {
+      "name": "Tank",
+      "radius": 22,
+      "speed": 32,
+      "maxHp": 180,
+      "contactDamage": 18,
+      "xpValue": 25,
+      "color": "#5c5cb6",
+      "accentColor": "#a0b0f0",
+      "ai": "chase"
+    },
+    "ranged": {
+      "name": "Ranged",
+      "radius": 14,
+      "speed": 54,
+      "maxHp": 28,
+      "contactDamage": 4,
+      "xpValue": 10,
+      "color": "#5cb65c",
+      "accentColor": "#b0f0a0",
+      "ai": "ranged",
+      "preferredDistance": 180,
+      "attackRange": 320,
+      "projectile": {
+        "speed": 160,
+        "radius": 6,
+        "damage": 10,
+        "lifetime": 4,
+        "cooldown": 1.6,
+        "clearOnDeathChance": 0.4,
+        "color": "#a0f0a0"
+      }
+    }
+  },
+  "spawning": {
+    "initialCount": 6,
+    "maxActive": 120,
+    "typeWeights": {
+      "rusher": { "weight": 1.0, "minWave": 1 },
+      "ranged": { "weight": 0.4, "minWave": 2 },
+      "tank": { "weight": 0.15, "minWave": 3 }
+    }
+  },
+  "chests": {
+    "spawnIntervalWaves": [2, 3],
+    "maxActive": 3,
+    "radius": 16,
+    "color": "#c9a227",
+    "accentColor": "#ffd700",
+    "contents": [
+      { "type": "heal", "weight": 0.5, "value": 30 },
+      { "type": "xp", "weight": 0.5, "percentOfXpToNext": 0.1, "minValue": 10 }
+    ]
+  }
+}

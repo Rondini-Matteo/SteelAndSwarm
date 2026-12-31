@@ -1,0 +1,84 @@
+{
+  "startingWeapon": "crossbow",
+  "weapons": {
+    "crossbow": {
+      "id": "crossbow",
+      "name": "Crossbow",
+      "damage": 18,
+      "pierce": 0,
+      "cooldown": 0.65,
+      "range": 460,
+      "projectileSpeed": 540,
+      "projectileRadius": 5,
+      "projectileLifetime": 1.4,
+      "maxProjectiles": 64,
+      "projectileCount": 1,
+      "spread": 0,
+      "color": "#f5f5f5"
+    },
+    "longbow": {
+      "id": "longbow",
+      "name": "Longbow",
+      "damage": 28,
+      "pierce": 1,
+      "cooldown": 0.9,
+      "range": 560,
+      "projectileSpeed": 650,
+      "projectileRadius": 4,
+      "projectileLifetime": 1.5,
+      "maxProjectiles": 64,
+      "projectileCount": 1,
+      "spread": 0,
+      "color": "#9fd8ff"
+    },
+    "impaler_longbow": {
+      "id": "impaler_longbow",
+      "name": "Impaler Longbow",
+      "damage": 60,
+      "pierce": 6,
+      "cooldown": 0.8,
+      "range": 600,
+      "projectileSpeed": 700,
+      "projectileRadius": 5,
+      "projectileLifetime": 1.6,
+      "maxProjectiles": 64,
+      "projectileCount": 4,
+      "spread": 0,
+      "pattern": "cross",
+      "color": "#e3c565"
+    },
+    "sunfire_crossbow": {
+      "id": "sunfire_crossbow",
+      "name": "Sunfire Crossbow",
+      "damage": 30,
+      "pierce": 0,
+      "cooldown": 0.45,
+      "range": 520,
+      "projectileSpeed": 600,
+      "projectileRadius": 7,
+      "projectileLifetime": 1.6,
+      "maxProjectiles": 64,
+      "projectileCount": 3,
+      "spread": 0.16,
+      "color": "#ffd166"
+    }
+  },
+  "fusions": [
+    {
+      "id": "sunfire_fusion",
+      "weapon": "crossbow",
+      "upgrade": "haste",
+      "result": "sunfire_crossbow",
+      "name": "Sunfire Fusion",
+      "description": "Crossbow + Quick Draw into a triple-shot evolved crossbow."
+    },
+    {
+      "id": "impaler_fusion",
+      "weapon": "longbow",
+      "upgrade": "piercing",
+      "result": "impaler_longbow",
+      "name": "Impaler Fusion",
+      "description": "Longbow + Piercing Bolts into the Impaler Longbow: double damage and massive piercing."
+    }
+  ]
+}

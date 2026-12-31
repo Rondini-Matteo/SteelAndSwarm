@@ -1,0 +1,115 @@
+{
+  "items": [
+    {
+      "id": "unlock_longbow",
+      "type": "weapon_unlock",
+      "weaponId": "longbow",
+      "name": "Unlock Longbow",
+      "description": "Unlock a longer-range weapon for the pre-run weapon selection.",
+      "price": 80,
+      "maxLevel": 1
+    },
+    {
+      "id": "permanent_hp",
+      "type": "permanent",
+      "metaKey": "hp",
+      "target": "player",
+      "stat": "maxHp",
+      "operation": "add",
+      "value": 10,
+      "name": "Reinforced Armor",
+      "description": "Gain 10 max HP at the start of every run.",
+      "price": 40,
+      "priceGrowth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "permanent_speed",
+      "type": "permanent",
+      "metaKey": "speed",
+      "target": "player",
+      "stat": "speed",
+      "operation": "multiply",
+      "value": 1.05,
+      "name": "Knight's Endurance",
+      "description": "Move 5% faster at the start of every run.",
+      "price": 45,
+      "priceGrowth": 1.6,
+      "maxLevel": 5
+    },
+    {
+      "id": "permanent_magnetism",
+      "type": "permanent",
+      "metaKey": "magnetism",
+      "target": "pickups",
+      "stat": "magnetRadius",
+      "operation": "multiply",
+      "value": 1.15,
+      "name": "Lucky Charm",
+      "description": "Increase pickup magnet radius by 15% at the start of every run.",
+      "price": 35,
+      "priceGrowth": 1.5,
+      "maxLevel": 5
+    },
+    {
+      "id": "permanent_luck",
+      "type": "permanent",
+      "metaKey": "luck",
+      "target": "xp",
+      "stat": "xpMultiplier",
+      "operation": "multiply",
+      "value": 1.1,
+      "name": "Fortune's Favor",
+      "description": "Gain 10% more XP from pickups at the start of every run.",
+      "price": 50,
+      "priceGrowth": 1.7,
+      "maxLevel": 5
+    },
+    {
+      "id": "starting_damage",
+      "type": "starting_upgrade",
+      "upgradeId": "damage",
+      "name": "Starting Sharper Bolts",
+      "description": "Begin every run with one Sharper Bolts upgrade.",
+      "price": 35,
+      "maxLevel": 1
+    },
+    {
+      "id": "starting_haste",
+      "type": "starting_upgrade",
+      "upgradeId": "haste",
+      "name": "Starting Quick Draw",
+      "description": "Begin every run with one Quick Draw upgrade.",
+      "price": 45,
+      "maxLevel": 1
+    },
+    {
+      "id": "starting_armor",
+      "type": "starting_upgrade",
+      "upgradeId": "armor",
+      "name": "Starting Reinforced Armor",
+      "description": "Begin every run with one Reinforced Armor upgrade.",
+      "price": 35,
+      "maxLevel": 1
+    },
+    {
+      "id": "starting_chain_lightning",
+      "type": "starting_upgrade",
+      "upgradeId": "chain_lightning",
+      "name": "Starting Chain Lightning",
+      "description": "Begin every run with one Chain Lightning upgrade.",
+      "price": 75,
+      "maxLevel": 1
+    },
+    {
+      "id": "starting_critical_base",
+      "type": "starting_upgrade",
+      "upgradeId": "critical_base",
+      "name": "Starting Critical Foundation",
+      "description": "Increase base critical chance by 1.8% per level, reaching 10% at level 5.",
+      "price": 40,
+      "priceGrowth": 1.6,
+      "maxLevel": 5
+    }
+  ]
+}

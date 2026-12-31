@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Steel &amp; Swarm</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      // ES modules are often blocked on file://; use the standalone build there.
+      if (window.location.protocol === 'file:') {
+        window.location.replace('./offline.html');
+      }
+    </script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <h1>Steel &amp; Swarm</h1>
+      <p id="status">Move with WASD / arrows or drag. Collect XP, choose upgrades, press ESC for stats, or F for the Forge.</p>
+      <canvas
+        id="game-canvas"
+        width="960"
+        height="540"
+        tabindex="0"
+        aria-label="Steel &amp; Swarm game arena"
+      ></canvas>
+      <div class="game-actions">
+        <button id="forge-open" type="button">Open Forge (F)<span id="forge-indicator" class="forge-indicator" aria-hidden="true" hidden>!</span></button>
+        <button id="shop-open" type="button">Shop</button>
+        <button id="options-open" type="button">Options</button>
+      </div>
+    </main>
+    <dialog id="main-menu-dialog" aria-labelledby="main-menu-title" aria-describedby="main-menu-description">
+      <h2 id="main-menu-title">Steel &amp; Swarm</h2>
+      <p id="main-menu-description">Prepare your knight, then start a run.</p>
+      <div class="dialog-actions main-menu-actions">
+        <button id="main-menu-shop" type="button">SHOP</button>
+        <button id="main-menu-options" type="button">OPTIONS</button>
+        <button id="main-menu-start" type="button">START</button>
+      </div>
+    </dialog>
+    <dialog id="starting-weapon-dialog" aria-labelledby="starting-weapon-title" aria-describedby="starting-weapon-description">
+      <h2 id="starting-weapon-title">Choose starting weapon</h2>
+      <p id="starting-weapon-description">Select a weapon for this run. You must choose one to start.</p>
+      <div id="starting-weapon-choices" class="starting-weapon-choices"></div>
+      <p id="starting-weapon-status" role="status"></p>
+      <div class="dialog-actions starting-weapon-actions">
+        <button id="starting-weapon-cancel" type="button">Back</button>
+        <button id="starting-weapon-start" type="button" disabled>Start run</button>
+      </div>
+    </dialog>
+    <dialog id="options-dialog" aria-labelledby="options-title" aria-describedby="options-description">
+      <h2 id="options-title">Options</h2>
+      <p id="options-description">Export or import your persistent save as a JSON file.</p>
+      <input id="options-import-file" type="file" accept=".json,application/json" hidden />
+      <p id="options-status" role="status"></p>
+      <div class="options-audio">
+        <label for="options-sfx-volume">Effects volume</label>
+        <input id="options-sfx-volume" type="range" min="0" max="100" step="1" value="70" />
+        <span id="options-sfx-volume-value">70%</span>
+        <label for="options-music-volume">Music volume</label>
+        <input id="options-music-volume" type="range" min="0" max="100" step="1" value="50" />
+        <span id="options-music-volume-value">50%</span>
+      </div>
+      <div class="dialog-actions options-actions">
+        <button id="options-import" type="button">Import save</button>
+        <button id="options-export" type="button">Export save</button>
+        <button id="options-close" type="button">Close</button>
+      </div>
+    </dialog>
+    <dialog id="level-up-dialog" aria-labelledby="level-up-title" aria-describedby="level-up-description">
+      <h2 id="level-up-title">Level up!</h2>
+      <p id="level-up-description">Choose one upgrade for this run.</p>
+      <p id="level-up-fusion-legend" class="fusion-legend" hidden>⚒ Fusion component — combine it at the Forge.</p>
+      <div id="level-up-layout">
+        <section id="level-up-stats" class="stats-panel" aria-label="Current run statistics" hidden></section>
+        <div id="level-up-choices">
+          <button type="button" data-choice="0"></button>
+          <button type="button" data-choice="1"></button>
+          <button type="button" data-choice="2"></button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="secondary-weapon-dialog" aria-labelledby="secondary-weapon-title" aria-describedby="secondary-weapon-description">
+      <h2 id="secondary-weapon-title">Secondary weapon</h2>
+      <p id="secondary-weapon-description">Boss defeated! Choose a secondary weapon:</p>
+      <div id="secondary-weapon-choices">
+        <button type="button" class="secondary-weapon-choice" data-secondary-choice="aura_field">
+          <span class="secondary-weapon-icon" aria-hidden="true"></span>
+          <span class="secondary-weapon-choice-content">
+            <strong class="secondary-weapon-name"></strong>
+            <span class="secondary-weapon-description"></span>
+            <span class="secondary-weapon-stats stats-list"></span>
+          </span>
+        </button>
+        <button type="button" class="secondary-weapon-choice" data-secondary-choice="twin_shot">
+          <span class="secondary-weapon-icon" aria-hidden="true"></span>
+          <span class="secondary-weapon-choice-content">
+            <strong class="secondary-weapon-name"></strong>
+            <span class="secondary-weapon-description"></span>
+            <span class="secondary-weapon-stats stats-list"></span>
+          </span>
+        </button>
+      </div>
+      <div class="dialog-actions secondary-weapon-actions">
+        <button id="secondary-weapon-skip" type="button">Skip</button>
+      </div>
+    </dialog>
+    <dialog id="secondary-evolution-dialog" aria-labelledby="secondary-evolution-title" aria-describedby="secondary-evolution-description">
+      <h2 id="secondary-evolution-title">Secondary weapon evolved!</h2>
+      <h3 id="secondary-evolution-name"></h3>
+      <p id="secondary-evolution-description"></p>
+      <div class="dialog-actions">
+        <button id="secondary-evolution-ok" type="button">OK</button>
+      </div>
+    </dialog>
+    <dialog id="forge-dialog" aria-labelledby="forge-title" aria-describedby="forge-description">
+      <h2 id="forge-title">Forge</h2>
+      <p id="forge-description">Choose a fusion recipe. Fusions are permanent for the current run.</p>
+      <div id="forge-recipes" class="forge-recipes"></div>
+      <div class="dialog-actions">
+        <button id="forge-close" type="button">Close</button>
+      </div>
+    </dialog>
+    <dialog id="run-stats-dialog" aria-labelledby="run-stats-title" aria-describedby="run-stats-description">
+      <h2 id="run-stats-title">Run statistics</h2>
+      <p id="run-stats-description">Press ESC to close and resume the run.</p>
+      <div id="run-stats-content" class="stats-panel"></div>
+      <div class="dialog-actions">
+        <button id="run-stats-close" type="button">Close</button>
+      </div>
+    </dialog>
+    <dialog id="game-over-dialog" aria-labelledby="game-over-title" aria-describedby="game-over-result">
+      <h2 id="game-over-title">Defeated</h2>
+      <p id="game-over-result" role="status"></p>
+      <div id="game-over-recap"></div>
+      <div class="dialog-actions">
+        <button id="game-over-shop" type="button">Open Shop</button>
+        <button id="game-over-restart" type="button">Try Again</button>
+      </div>
+    </dialog>
+    <dialog id="pause-dialog" aria-labelledby="pause-dialog-title">
+      <h2 id="pause-dialog-title">Paused</h2>
+      <div class="dialog-actions pause-actions">
+        <button id="pause-resume" type="button">Resume</button>
+        <button id="pause-stats" type="button">Run statistics</button>
+        <button id="pause-end" type="button">End run</button>
+      </div>
+    </dialog>
+    <dialog id="shop-dialog" aria-labelledby="shop-title" aria-describedby="shop-status">
+      <h2 id="shop-title">Shop</h2>
+      <p id="shop-coins" role="status"></p>
+      <div id="shop-items"></div>
+      <p id="shop-status" role="status"></p>
+      <div class="dialog-actions">
+        <button id="shop-reset" type="button">Reset data</button>
+        <button id="shop-close" type="button">Close</button>
+      </div>
+    </dialog>
+    <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <h2 id="reset-title">Reset all progress?</h2>
+      <p id="reset-description">This permanently deletes coins, weapon unlocks, and permanent upgrades.</p>
+      <div class="dialog-actions">
+        <button id="reset-cancel" type="button">Cancel</button>
+        <button id="reset-confirm" type="button">Reset data</button>
+      </div>
+    </dialog>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
