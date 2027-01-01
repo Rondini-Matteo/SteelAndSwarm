@@ -279,7 +279,13 @@
     "dodgeFont": "bold 14px system-ui, sans-serif",
     "dodgeLabel": "DODGE",
     "dodgeOffset": 30,
-    "dodgeRise": 24
+    "dodgeRise": 24,
+    "slashDuration": 0.15,
+    "slashWidth": 4,
+    "slashCoreWidth": 1.5,
+    "slamDuration": 0.3,
+    "slamWidth": 3,
+    "slamCoreWidth": 1.5
   },
   "scoring": {
     "killPoints": 10,

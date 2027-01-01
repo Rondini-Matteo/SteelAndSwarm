@@ -1960,7 +1960,13 @@ const gameConfig = {
     "dodgeFont": "bold 14px system-ui, sans-serif",
     "dodgeLabel": "DODGE",
     "dodgeOffset": 30,
-    "dodgeRise": 24
+    "dodgeRise": 24,
+    "slashDuration": 0.15,
+    "slashWidth": 4,
+    "slashCoreWidth": 1.5,
+    "slamDuration": 0.3,
+    "slamWidth": 3,
+    "slamCoreWidth": 1.5
   },
   "scoring": {
     "killPoints": 10,
@@ -2277,6 +2283,59 @@ const weaponConfig = {
         "glow": 0
       }
     },
+    "longsword": {
+      "id": "longsword",
+      "name": "Longsword",
+      "description": "Melee arc slash toward the nearest enemy. Short range, high damage.",
+      "damage": 35,
+      "cooldown": 0.7,
+      "range": 90,
+      "arc": 1.2,
+      "melee": "arc",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "color": "#c0c0c0",
+      "look": {
+        "shape": "sword",
+        "color": "#c0c0c0",
+        "accentColor": "#8a6d3b",
+        "glowColor": "#ffffff",
+        "glow": 0
+      }
+    },
+    "war_mace": {
+      "id": "war_mace",
+      "name": "War Mace",
+      "description": "Ground slam AoE around the knight with a brief stun.",
+      "damage": 25,
+      "cooldown": 1.1,
+      "radius": 110,
+      "stun": 0.5,
+      "melee": "aoe",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "range": 110,
+      "color": "#8a6d3b",
+      "look": {
+        "shape": "mace",
+        "color": "#5a3d1f",
+        "accentColor": "#6b6b6b",
+        "glowColor": "#ffd166",
+        "glow": 0
+      }
+    },
     "impaler_longbow": {
       "id": "impaler_longbow",
       "name": "Impaler Longbow",
@@ -2325,6 +2384,60 @@ const weaponConfig = {
         "glowColor": "#ffd166",
         "glow": 0.35
       }
+    },
+    "executioner's_edge": {
+      "id": "executioner's_edge",
+      "name": "Executioner's Edge",
+      "description": "Wide arc slash that restores HP per enemy hit.",
+      "damage": 55,
+      "cooldown": 0.6,
+      "range": 100,
+      "arc": 2.16,
+      "lifestealPerHit": 2,
+      "melee": "arc",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "color": "#ff6b6b",
+      "look": {
+        "shape": "sword",
+        "color": "#ff6b6b",
+        "accentColor": "#8b2a2a",
+        "glowColor": "#ff6b6b",
+        "glow": 0.3
+      }
+    },
+    "judgment": {
+      "id": "judgment",
+      "name": "Judgment",
+      "description": "Massive ground slam with a larger radius and longer stun.",
+      "damage": 40,
+      "cooldown": 0.9,
+      "radius": 154,
+      "stun": 0.75,
+      "melee": "aoe",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "range": 154,
+      "color": "#ffd166",
+      "look": {
+        "shape": "mace",
+        "color": "#8a6d3b",
+        "accentColor": "#ffd166",
+        "glowColor": "#ffd166",
+        "glow": 0.4
+      }
     }
   },
   "fusions": [
@@ -2343,6 +2456,22 @@ const weaponConfig = {
       "result": "impaler_longbow",
       "name": "Impaler Fusion",
       "description": "Longbow + Armor Piercing into the Impaler Longbow: double damage and massive piercing."
+    },
+    {
+      "id": "executioners_fusion",
+      "weapon": "longsword",
+      "upgrade": "cleave",
+      "result": "executioner's_edge",
+      "name": "Executioner's Fusion",
+      "description": "Longsword + Cleave into the Executioner's Edge: arc \u00d71.8 and HP restore per enemy hit."
+    },
+    {
+      "id": "judgment_fusion",
+      "weapon": "war_mace",
+      "upgrade": "quake",
+      "result": "judgment",
+      "name": "Judgment Fusion",
+      "description": "War Mace + Quake into Judgment: radius +40% and stun +50%."
     }
   ]
 };
@@ -2712,6 +2841,24 @@ const shopConfig = {
       "name": "Unlock Longbow",
       "description": "Unlock a longer-range weapon for the pre-run weapon selection.",
       "price": 80,
+      "maxLevel": 1
+    },
+    {
+      "id": "unlock_longsword",
+      "type": "weapon_unlock",
+      "weaponId": "longsword",
+      "name": "Unlock Longsword",
+      "description": "Unlock a melee arc-slash weapon for the pre-run weapon selection.",
+      "price": 120,
+      "maxLevel": 1
+    },
+    {
+      "id": "unlock_war_mace",
+      "type": "weapon_unlock",
+      "weaponId": "war_mace",
+      "name": "Unlock War Mace",
+      "description": "Unlock a ground-slam AoE weapon for the pre-run weapon selection.",
+      "price": 120,
       "maxLevel": 1
     },
     {
@@ -4554,10 +4701,17 @@ const DEFAULT_CONFIG = {
   dodgeLabel: 'DODGE',
   dodgeOffset: 30,
   dodgeRise: 24,
+  slashDuration: 0.15,
+  slashWidth: 4,
+  slashCoreWidth: 1.5,
+  slamDuration: 0.3,
+  slamWidth: 3,
+  slamCoreWidth: 1.5,
 };
 
 /**
- * Fixed-size pool for chain-lightning arcs, critical markers, and healing hearts.
+ * Fixed-size pool for chain-lightning arcs, critical markers, healing hearts,
+ * dodge markers, melee slash arcs, and ground-slam rings.
  * Effect points are preallocated and reused so spawning and rendering do not
  * allocate new effect objects.
  */
@@ -4585,6 +4739,11 @@ class EffectPool {
         duration: 1,
         pointsX: new Array(segments + 1),
         pointsY: new Array(segments + 1),
+        // Melee VFX fields
+        angle: 0,
+        arcWidth: 0,
+        radius: 0,
+        color: '',
       };
     }
   }
@@ -4674,6 +4833,50 @@ class EffectPool {
     effect.life = effect.duration;
   }
 
+  /**
+   * Spawn a melee slash arc VFX centered on the player.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {number} angle base angle of the slash (radians)
+   * @param {number} arcWidth total arc width (radians)
+   * @param {number} radius slash reach in pixels
+   * @param {string} color slash color
+   */
+  spawnSlashArc(x, y, angle, arcWidth, radius, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'slash';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.angle = angle;
+    effect.arcWidth = arcWidth;
+    effect.radius = radius;
+    effect.color = color || this.config.color;
+    effect.duration = this.config.slashDuration;
+    effect.life = effect.duration;
+  }
+
+  /**
+   * Spawn a ground-slam ring VFX expanding from the player.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {number} radius maximum ring radius in pixels
+   * @param {string} color ring color
+   */
+  spawnSlamRing(x, y, radius, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'slam';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.radius = radius;
+    effect.color = color || this.config.criticalColor;
+    effect.duration = this.config.slamDuration;
+    effect.life = effect.duration;
+  }
+
   /** @param {number} deltaTime elapsed seconds */
   update(deltaTime) {
     for (let index = 0; index < this.items.length; index++) {
@@ -4697,6 +4900,8 @@ class EffectPool {
       if (effect.type === 'chain') this.drawChain(context, effect);
       else if (effect.type === 'critical') this.drawCritical(context, effect);
       else if (effect.type === 'dodge') this.drawDodge(context, effect);
+      else if (effect.type === 'slash') this.drawSlash(context, effect);
+      else if (effect.type === 'slam') this.drawSlam(context, effect);
       else this.drawHealing(context, effect);
     }
     context.restore();
@@ -4765,6 +4970,72 @@ class EffectPool {
       x, y + size * 0.75,
     );
     context.fill();
+  }
+
+  /**
+   * Draw a melee slash arc: a thick cel-shaded arc sweeping from the player
+   * outward, with a bright core stroke for a crisp two-tone look.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawSlash(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const halfArc = effect.arcWidth / 2;
+    const startAngle = effect.angle - halfArc;
+    const endAngle = effect.angle + halfArc;
+    const radius = effect.radius * (0.7 + progress * 0.3);
+
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    context.lineWidth = this.config.slashWidth + 2;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle, endAngle);
+    context.stroke();
+
+    // Main colored arc
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.slashWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle, endAngle);
+    context.stroke();
+
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = this.config.slashCoreWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle + 0.05, endAngle - 0.05);
+    context.stroke();
+  }
+
+  /**
+   * Draw a ground-slam ring: an expanding circle that fades out, with a
+   * cel-shaded outline and bright core.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawSlam(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const radius = effect.radius * progress;
+    if (radius <= 0) return;
+
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    context.lineWidth = this.config.slamWidth + 2;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    // Main colored ring
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.slamWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = this.config.slamCoreWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
   }
 }
 
@@ -4982,6 +5253,7 @@ class EnemyPool {
         projBurnTimer: 0,
         projBurnTickTimer: 0,
         projBurnDamage: 0,
+        stunTimer: 0,
         // Visual-only movement animation state (reset on spawn).
         animation: null,
         animPhase: 0,
@@ -5082,6 +5354,7 @@ class EnemyPool {
     enemy.projBurnTimer = 0;
     enemy.projBurnTickTimer = 0;
     enemy.projBurnDamage = 0;
+    enemy.stunTimer = 0;
     // Movement animation setup: per-type config from enemies.json, with a
     // randomized starting phase so a crowd does not hop in lockstep.
     enemy.animation = type.animation || null;
@@ -5125,6 +5398,7 @@ class EnemyPool {
       animation: bossData.animation || null,
       animPhase: this.random() * Math.PI * 2,
       animFrequency: bossData.animation ? (bossData.animation.hopFrequency || 0) : 0,
+      stunTimer: 0,
     };
     this.maxRadius = Math.max(this.maxRadius, bossData.radius);
   }
@@ -5138,13 +5412,15 @@ class EnemyPool {
     for (let index = 0; index < this.items.length; index++) {
       const enemy = this.items[index];
       if (!enemy.active) continue;
+      if (enemy.stunTimer > 0) enemy.stunTimer = Math.max(0, enemy.stunTimer - deltaTime);
       this.updateEnemyMovement(enemy, deltaTime, player, bounds);
-      if (enemy.ai === 'ranged' && enemy.projectileConfig) {
+      if (enemy.ai === 'ranged' && enemy.projectileConfig && enemy.stunTimer <= 0) {
         this.updateRangedEnemy(enemy, deltaTime, player);
       }
     }
 
     if (this.boss && this.boss.active) {
+      if (this.boss.stunTimer > 0) this.boss.stunTimer = Math.max(0, this.boss.stunTimer - deltaTime);
       this.updateEnemyMovement(this.boss, deltaTime, player, bounds);
     }
 
@@ -5163,6 +5439,17 @@ class EnemyPool {
     if (enemy.animFrequency > 0) {
       enemy.animPhase += deltaTime * enemy.animFrequency;
       if (enemy.animPhase >= Math.PI * 2) enemy.animPhase -= Math.PI * 2;
+    }
+
+    // Stunned enemies are frozen in place but still deal contact damage.
+    if (enemy.stunTimer > 0) {
+      const contactDx = player.x - enemy.x;
+      const contactDy = player.y - enemy.y;
+      const contactRadius = enemy.radius + player.radius;
+      if (contactDx * contactDx + contactDy * contactDy <= contactRadius * contactRadius) {
+        damagePlayer(player, enemy.contactDamage, this.random);
+      }
+      return;
     }
 
     const dx = player.x - enemy.x;
@@ -5850,6 +6137,8 @@ const STAT_LABELS = {
   range: 'Range',
   radius: 'Aura radius',
   lifestealPerShot: 'HP per hit',
+  lifestealPerHit: 'HP per hit',
+  stun: 'Stun duration',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -5868,6 +6157,8 @@ const STAT_UNITS = {
   range: ' px',
   radius: ' px',
   lifestealPerShot: ' HP/hit',
+  lifestealPerHit: ' HP/hit',
+  stun: ' s',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -5983,16 +6274,36 @@ function getRunStatSections({
 
   if (weapon && weapon.definition) {
     const definition = weapon.definition;
-    sections.push({
-      id: 'primaryWeapon',
-      title: `Primary weapon — ${definition.name}`,
-      rows: [
-        statRow('Damage', definition.damage, 'damage', 'weapon:damage'),
-        statRow('Attack cooldown', definition.cooldown, 'cooldown', 'weapon:cooldown'),
+    const rows = [
+      statRow('Damage', definition.damage, 'damage', 'weapon:damage'),
+      statRow('Attack cooldown', definition.cooldown, 'cooldown', 'weapon:cooldown'),
+    ];
+    if (definition.melee === 'arc') {
+      rows.push(
+        statRow('Arc width', definition.arc || 0, 'arc', 'weapon:arc'),
+        statRow('Range', definition.range, 'range', 'weapon:range'),
+      );
+      if (definition.lifestealPerHit) {
+        rows.push(statRow('HP per hit', definition.lifestealPerHit, 'lifestealPerHit', 'weapon:lifestealPerHit'));
+      }
+    } else if (definition.melee === 'aoe') {
+      rows.push(
+        statRow('Slam radius', definition.radius || 0, 'radius', 'weapon:radius'),
+      );
+      if (definition.stun) {
+        rows.push(statRow('Stun duration', definition.stun, 'stun', 'weapon:stun'));
+      }
+    } else {
+      rows.push(
         statRow('Piercing', definition.pierce || 0, 'pierce', 'weapon:pierce'),
         statRow('Projectiles', definition.projectileCount || 1, 'projectileCount', 'weapon:projectileCount'),
         statRow('Range', definition.range, 'range', 'weapon:range'),
-      ],
+      );
+    }
+    sections.push({
+      id: 'primaryWeapon',
+      title: `Primary weapon — ${definition.name}`,
+      rows,
     });
   }
 
@@ -6327,6 +6638,9 @@ function drawWeaponInHand(context, player, colors, weaponLook) {
     case 'longbow':
       tip = drawLongbow(context, look, colors, radius);
       break;
+    case 'mace':
+      tip = drawMace(context, look, colors, radius);
+      break;
     default:
       // Generic blade fallback; future melee shapes plug in here.
       tip = drawBlade(context, look, colors, radius);
@@ -6472,6 +6786,53 @@ function drawBlade(context, look, colors, radius) {
   context.stroke();
 
   return r * 1.1;
+}
+
+/**
+ * Draw a top-down war mace pointing along +x, origin at the hand.
+ * A wooden shaft with a spiked metal head at the tip.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} look
+ * @param {object} colors
+ * @param {number} radius
+ * @returns {number} x distance of the mace head from the hand
+ */
+function drawMace(context, look, colors, radius) {
+  const r = radius;
+  const wood = look.color || '#5a3d1f';
+  const metal = look.accentColor || colors.accentColor;
+
+  // Shaft
+  context.strokeStyle = wood;
+  context.lineWidth = Math.max(3, r * 0.12);
+  context.beginPath();
+  context.moveTo(0, 0);
+  context.lineTo(r * 0.9, 0);
+  context.stroke();
+
+  // Mace head (spiked ball)
+  const headX = r * 1.0;
+  const headRadius = r * 0.28;
+  context.fillStyle = metal;
+  context.strokeStyle = '#14100c';
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(headX, 0, headRadius, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  // Spikes
+  context.strokeStyle = metal;
+  context.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(headX + Math.cos(angle) * headRadius * 0.8, Math.sin(angle) * headRadius * 0.8);
+    context.lineTo(headX + Math.cos(angle) * headRadius * 1.5, Math.sin(angle) * headRadius * 1.5);
+    context.stroke();
+  }
+
+  return headX + headRadius * 1.5;
 }
 
 // ---- js/game/progression.js ----
@@ -8177,7 +8538,7 @@ function createSession({
       const healed = updatePassiveHealing(player, runStats, deltaTime, progressionData.healing);
       if (healed > 0) combatContext.onHeal(player, healed);
 
-      weapon.update(deltaTime, player, enemies, projectiles);
+      weapon.update(deltaTime, player, enemies, projectiles, { effects, combatContext });
       projectiles.update(deltaTime);
       spatialHash.clear();
       const activeEnemies = enemies.getActiveEnemies();
@@ -8907,6 +9268,8 @@ class WaveManager {
 }
 
 // ---- js/game/weapons.js ----
+
+
 /** Automatic weapon logic and irreversible fusion recipes. */
 class Weapon {
   /**
@@ -8928,14 +9291,22 @@ class Weapon {
 
   /**
    * Fire at the nearest active enemy when the cooldown is ready.
+   * Projectile weapons fire pooled projectiles; melee weapons (arc slash or
+   * AoE slam) resolve damage directly against enemies in range.
    * @param {number} deltaTime
    * @param {object} player
    * @param {object} enemies
    * @param {object} projectiles
+   * @param {object} [context] melee context: effects pool and combat context
    */
-  update(deltaTime, player, enemies, projectiles) {
+  update(deltaTime, player, enemies, projectiles, context = {}) {
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
     if (this.cooldown > 0 || player.dead) return;
+
+    if (this.definition.melee) {
+      this.updateMelee(player, enemies, context);
+      return;
+    }
 
     let target = null;
     let nearestDistanceSq = this.definition.range * this.definition.range;
@@ -8977,6 +9348,125 @@ class Weapon {
       if (projectiles.fire(player.x, player.y, targetX, targetY)) fired = true;
     }
     if (fired) {
+      this.cooldown = this.definition.cooldown;
+      if (this.onFire) this.onFire();
+    }
+  }
+
+  /**
+   * Resolve a melee attack: arc slash toward the nearest enemy, or AoE slam
+   * around the player. Damages enemies in range, applies stun and lifesteal,
+   * and spawns pooled VFX through the context.
+   * @param {object} player
+   * @param {object} enemies
+   * @param {object} context effects pool and combat context
+   */
+  updateMelee(player, enemies, context) {
+    const { effects = null, combatContext = null } = context;
+    const activeEnemies = enemies.getActiveEnemies();
+    const random = combatContext && typeof combatContext.random === 'function'
+      ? combatContext.random
+      : Math.random;
+    const onHit = combatContext && typeof combatContext.onHit === 'function'
+      ? combatContext.onHit
+      : null;
+    const chainConfig = combatContext ? combatContext.chainConfig : null;
+    const runStats = combatContext ? combatContext.runStats : null;
+    const sourceName = this.definition.name || 'Melee weapon';
+    let hitCount = 0;
+
+    if (this.definition.melee === 'arc') {
+      // Find the nearest enemy within range to aim the slash.
+      let target = null;
+      let nearestDistanceSq = this.definition.range * this.definition.range;
+      for (let index = 0; index < activeEnemies.length; index++) {
+        const enemy = activeEnemies[index];
+        const dx = enemy.x - player.x;
+        const dy = enemy.y - player.y;
+        const distanceSq = dx * dx + dy * dy;
+        if (distanceSq <= nearestDistanceSq) {
+          nearestDistanceSq = distanceSq;
+          target = enemy;
+        }
+      }
+      if (!target) return;
+
+      const baseAngle = Math.atan2(target.y - player.y, target.x - player.x);
+      const arc = this.definition.arc || Math.PI / 3;
+      const halfArc = arc / 2;
+      const range = this.definition.range;
+
+      for (let index = 0; index < activeEnemies.length; index++) {
+        const enemy = activeEnemies[index];
+        const dx = enemy.x - player.x;
+        const dy = enemy.y - player.y;
+        const hitRadius = range + enemy.radius;
+        if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
+
+        const angleToEnemy = Math.atan2(dy, dx);
+        let angleDiff = Math.abs(angleToEnemy - baseAngle);
+        if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
+        if (angleDiff > halfArc) continue;
+
+        damageEnemy(enemy, this.definition.damage, player, enemies, random, onHit, sourceName);
+        if (chainConfig && runStats) {
+          applyChainLightning(
+            enemy,
+            this.definition.damage,
+            enemies,
+            player,
+            runStats,
+            chainConfig,
+            random,
+            combatContext,
+          );
+        }
+        hitCount++;
+
+        if (this.definition.lifestealPerHit > 0 && player.hp < player.maxHp) {
+          player.hp = Math.min(player.maxHp, player.hp + this.definition.lifestealPerHit);
+        }
+      }
+
+      if (hitCount > 0 && effects) {
+        effects.spawnSlashArc(player.x, player.y, baseAngle, arc, range, this.definition.color);
+      }
+    } else if (this.definition.melee === 'aoe') {
+      const radius = this.definition.radius;
+      const stunDuration = this.definition.stun || 0;
+
+      for (let index = 0; index < activeEnemies.length; index++) {
+        const enemy = activeEnemies[index];
+        const dx = enemy.x - player.x;
+        const dy = enemy.y - player.y;
+        const hitRadius = radius + enemy.radius;
+        if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
+
+        damageEnemy(enemy, this.definition.damage, player, enemies, random, onHit, sourceName);
+        if (chainConfig && runStats) {
+          applyChainLightning(
+            enemy,
+            this.definition.damage,
+            enemies,
+            player,
+            runStats,
+            chainConfig,
+            random,
+            combatContext,
+          );
+        }
+        if (stunDuration > 0) {
+          enemy.stunTimer = Math.max(enemy.stunTimer || 0, stunDuration);
+        }
+        hitCount++;
+      }
+
+      if (hitCount > 0 && effects) {
+        effects.spawnSlamRing(player.x, player.y, radius, this.definition.color);
+      }
+    }
+
+    if (hitCount > 0) {
       this.cooldown = this.definition.cooldown;
       if (this.onFire) this.onFire();
     }
@@ -12190,7 +12680,7 @@ class PauseDialog {
 
 
 
-const STARTING_WEAPON_STATS = ['damage', 'cooldown', 'pierce', 'projectileCount', 'range'];
+const STARTING_WEAPON_STATS = ['damage', 'cooldown', 'pierce', 'projectileCount', 'range', 'arc', 'radius', 'stun', 'lifestealPerHit'];
 
 /** @param {object} choice @returns {object} weapon definition */
 function getDefinition(choice) {

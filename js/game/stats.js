@@ -32,6 +32,8 @@ const STAT_LABELS = {
   range: 'Range',
   radius: 'Aura radius',
   lifestealPerShot: 'HP per hit',
+  lifestealPerHit: 'HP per hit',
+  stun: 'Stun duration',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -50,6 +52,8 @@ const STAT_UNITS = {
   range: ' px',
   radius: ' px',
   lifestealPerShot: ' HP/hit',
+  lifestealPerHit: ' HP/hit',
+  stun: ' s',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -165,16 +169,36 @@ export function getRunStatSections({
 
   if (weapon && weapon.definition) {
     const definition = weapon.definition;
-    sections.push({
-      id: 'primaryWeapon',
-      title: `Primary weapon — ${definition.name}`,
-      rows: [
-        statRow('Damage', definition.damage, 'damage', 'weapon:damage'),
-        statRow('Attack cooldown', definition.cooldown, 'cooldown', 'weapon:cooldown'),
+    const rows = [
+      statRow('Damage', definition.damage, 'damage', 'weapon:damage'),
+      statRow('Attack cooldown', definition.cooldown, 'cooldown', 'weapon:cooldown'),
+    ];
+    if (definition.melee === 'arc') {
+      rows.push(
+        statRow('Arc width', definition.arc || 0, 'arc', 'weapon:arc'),
+        statRow('Range', definition.range, 'range', 'weapon:range'),
+      );
+      if (definition.lifestealPerHit) {
+        rows.push(statRow('HP per hit', definition.lifestealPerHit, 'lifestealPerHit', 'weapon:lifestealPerHit'));
+      }
+    } else if (definition.melee === 'aoe') {
+      rows.push(
+        statRow('Slam radius', definition.radius || 0, 'radius', 'weapon:radius'),
+      );
+      if (definition.stun) {
+        rows.push(statRow('Stun duration', definition.stun, 'stun', 'weapon:stun'));
+      }
+    } else {
+      rows.push(
         statRow('Piercing', definition.pierce || 0, 'pierce', 'weapon:pierce'),
         statRow('Projectiles', definition.projectileCount || 1, 'projectileCount', 'weapon:projectileCount'),
         statRow('Range', definition.range, 'range', 'weapon:range'),
-      ],
+      );
+    }
+    sections.push({
+      id: 'primaryWeapon',
+      title: `Primary weapon — ${definition.name}`,
+      rows,
     });
   }
 

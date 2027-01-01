@@ -10,6 +10,24 @@
       "maxLevel": 1
     },
     {
+      "id": "unlock_longsword",
+      "type": "weapon_unlock",
+      "weaponId": "longsword",
+      "name": "Unlock Longsword",
+      "description": "Unlock a melee arc-slash weapon for the pre-run weapon selection.",
+      "price": 120,
+      "maxLevel": 1
+    },
+    {
+      "id": "unlock_war_mace",
+      "type": "weapon_unlock",
+      "weaponId": "war_mace",
+      "name": "Unlock War Mace",
+      "description": "Unlock a ground-slam AoE weapon for the pre-run weapon selection.",
+      "price": 120,
+      "maxLevel": 1
+    },
+    {
       "id": "permanent_hp",
       "type": "permanent",
       "metaKey": "hp",

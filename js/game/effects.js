@@ -22,10 +22,17 @@ const DEFAULT_CONFIG = {
   dodgeLabel: 'DODGE',
   dodgeOffset: 30,
   dodgeRise: 24,
+  slashDuration: 0.15,
+  slashWidth: 4,
+  slashCoreWidth: 1.5,
+  slamDuration: 0.3,
+  slamWidth: 3,
+  slamCoreWidth: 1.5,
 };
 
 /**
- * Fixed-size pool for chain-lightning arcs, critical markers, and healing hearts.
+ * Fixed-size pool for chain-lightning arcs, critical markers, healing hearts,
+ * dodge markers, melee slash arcs, and ground-slam rings.
  * Effect points are preallocated and reused so spawning and rendering do not
  * allocate new effect objects.
  */
@@ -53,6 +60,11 @@ export class EffectPool {
         duration: 1,
         pointsX: new Array(segments + 1),
         pointsY: new Array(segments + 1),
+        // Melee VFX fields
+        angle: 0,
+        arcWidth: 0,
+        radius: 0,
+        color: '',
       };
     }
   }
@@ -142,6 +154,50 @@ export class EffectPool {
     effect.life = effect.duration;
   }
 
+  /**
+   * Spawn a melee slash arc VFX centered on the player.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {number} angle base angle of the slash (radians)
+   * @param {number} arcWidth total arc width (radians)
+   * @param {number} radius slash reach in pixels
+   * @param {string} color slash color
+   */
+  spawnSlashArc(x, y, angle, arcWidth, radius, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'slash';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.angle = angle;
+    effect.arcWidth = arcWidth;
+    effect.radius = radius;
+    effect.color = color || this.config.color;
+    effect.duration = this.config.slashDuration;
+    effect.life = effect.duration;
+  }
+
+  /**
+   * Spawn a ground-slam ring VFX expanding from the player.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {number} radius maximum ring radius in pixels
+   * @param {string} color ring color
+   */
+  spawnSlamRing(x, y, radius, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'slam';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.radius = radius;
+    effect.color = color || this.config.criticalColor;
+    effect.duration = this.config.slamDuration;
+    effect.life = effect.duration;
+  }
+
   /** @param {number} deltaTime elapsed seconds */
   update(deltaTime) {
     for (let index = 0; index < this.items.length; index++) {
@@ -165,6 +221,8 @@ export class EffectPool {
       if (effect.type === 'chain') this.drawChain(context, effect);
       else if (effect.type === 'critical') this.drawCritical(context, effect);
       else if (effect.type === 'dodge') this.drawDodge(context, effect);
+      else if (effect.type === 'slash') this.drawSlash(context, effect);
+      else if (effect.type === 'slam') this.drawSlam(context, effect);
       else this.drawHealing(context, effect);
     }
     context.restore();
@@ -233,5 +291,71 @@ export class EffectPool {
       x, y + size * 0.75,
     );
     context.fill();
+  }
+
+  /**
+   * Draw a melee slash arc: a thick cel-shaded arc sweeping from the player
+   * outward, with a bright core stroke for a crisp two-tone look.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawSlash(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const halfArc = effect.arcWidth / 2;
+    const startAngle = effect.angle - halfArc;
+    const endAngle = effect.angle + halfArc;
+    const radius = effect.radius * (0.7 + progress * 0.3);
+
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    context.lineWidth = this.config.slashWidth + 2;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle, endAngle);
+    context.stroke();
+
+    // Main colored arc
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.slashWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle, endAngle);
+    context.stroke();
+
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = this.config.slashCoreWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, startAngle + 0.05, endAngle - 0.05);
+    context.stroke();
+  }
+
+  /**
+   * Draw a ground-slam ring: an expanding circle that fades out, with a
+   * cel-shaded outline and bright core.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawSlam(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const radius = effect.radius * progress;
+    if (radius <= 0) return;
+
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    context.lineWidth = this.config.slamWidth + 2;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    // Main colored ring
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.slamWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
+
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = this.config.slamCoreWidth;
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    context.stroke();
   }
 }

@@ -247,6 +247,9 @@ function drawWeaponInHand(context, player, colors, weaponLook) {
     case 'longbow':
       tip = drawLongbow(context, look, colors, radius);
       break;
+    case 'mace':
+      tip = drawMace(context, look, colors, radius);
+      break;
     default:
       // Generic blade fallback; future melee shapes plug in here.
       tip = drawBlade(context, look, colors, radius);
@@ -392,4 +395,51 @@ function drawBlade(context, look, colors, radius) {
   context.stroke();
 
   return r * 1.1;
+}
+
+/**
+ * Draw a top-down war mace pointing along +x, origin at the hand.
+ * A wooden shaft with a spiked metal head at the tip.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} look
+ * @param {object} colors
+ * @param {number} radius
+ * @returns {number} x distance of the mace head from the hand
+ */
+function drawMace(context, look, colors, radius) {
+  const r = radius;
+  const wood = look.color || '#5a3d1f';
+  const metal = look.accentColor || colors.accentColor;
+
+  // Shaft
+  context.strokeStyle = wood;
+  context.lineWidth = Math.max(3, r * 0.12);
+  context.beginPath();
+  context.moveTo(0, 0);
+  context.lineTo(r * 0.9, 0);
+  context.stroke();
+
+  // Mace head (spiked ball)
+  const headX = r * 1.0;
+  const headRadius = r * 0.28;
+  context.fillStyle = metal;
+  context.strokeStyle = '#14100c';
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(headX, 0, headRadius, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  // Spikes
+  context.strokeStyle = metal;
+  context.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(headX + Math.cos(angle) * headRadius * 0.8, Math.sin(angle) * headRadius * 0.8);
+    context.lineTo(headX + Math.cos(angle) * headRadius * 1.5, Math.sin(angle) * headRadius * 1.5);
+    context.stroke();
+  }
+
+  return headX + headRadius * 1.5;
 }

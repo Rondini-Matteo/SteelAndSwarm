@@ -211,6 +211,7 @@ export class EnemyPool {
         projBurnTimer: 0,
         projBurnTickTimer: 0,
         projBurnDamage: 0,
+        stunTimer: 0,
         // Visual-only movement animation state (reset on spawn).
         animation: null,
         animPhase: 0,
@@ -311,6 +312,7 @@ export class EnemyPool {
     enemy.projBurnTimer = 0;
     enemy.projBurnTickTimer = 0;
     enemy.projBurnDamage = 0;
+    enemy.stunTimer = 0;
     // Movement animation setup: per-type config from enemies.json, with a
     // randomized starting phase so a crowd does not hop in lockstep.
     enemy.animation = type.animation || null;
@@ -354,6 +356,7 @@ export class EnemyPool {
       animation: bossData.animation || null,
       animPhase: this.random() * Math.PI * 2,
       animFrequency: bossData.animation ? (bossData.animation.hopFrequency || 0) : 0,
+      stunTimer: 0,
     };
     this.maxRadius = Math.max(this.maxRadius, bossData.radius);
   }
@@ -367,13 +370,15 @@ export class EnemyPool {
     for (let index = 0; index < this.items.length; index++) {
       const enemy = this.items[index];
       if (!enemy.active) continue;
+      if (enemy.stunTimer > 0) enemy.stunTimer = Math.max(0, enemy.stunTimer - deltaTime);
       this.updateEnemyMovement(enemy, deltaTime, player, bounds);
-      if (enemy.ai === 'ranged' && enemy.projectileConfig) {
+      if (enemy.ai === 'ranged' && enemy.projectileConfig && enemy.stunTimer <= 0) {
         this.updateRangedEnemy(enemy, deltaTime, player);
       }
     }
 
     if (this.boss && this.boss.active) {
+      if (this.boss.stunTimer > 0) this.boss.stunTimer = Math.max(0, this.boss.stunTimer - deltaTime);
       this.updateEnemyMovement(this.boss, deltaTime, player, bounds);
     }
 
@@ -392,6 +397,17 @@ export class EnemyPool {
     if (enemy.animFrequency > 0) {
       enemy.animPhase += deltaTime * enemy.animFrequency;
       if (enemy.animPhase >= Math.PI * 2) enemy.animPhase -= Math.PI * 2;
+    }
+
+    // Stunned enemies are frozen in place but still deal contact damage.
+    if (enemy.stunTimer > 0) {
+      const contactDx = player.x - enemy.x;
+      const contactDy = player.y - enemy.y;
+      const contactRadius = enemy.radius + player.radius;
+      if (contactDx * contactDx + contactDy * contactDy <= contactRadius * contactRadius) {
+        damagePlayer(player, enemy.contactDamage, this.random);
+      }
+      return;
     }
 
     const dx = player.x - enemy.x;

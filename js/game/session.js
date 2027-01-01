@@ -478,7 +478,7 @@ export function createSession({
       const healed = updatePassiveHealing(player, runStats, deltaTime, progressionData.healing);
       if (healed > 0) combatContext.onHeal(player, healed);
 
-      weapon.update(deltaTime, player, enemies, projectiles);
+      weapon.update(deltaTime, player, enemies, projectiles, { effects, combatContext });
       projectiles.update(deltaTime);
       spatialHash.clear();
       const activeEnemies = enemies.getActiveEnemies();

@@ -49,6 +49,59 @@
         "glow": 0
       }
     },
+    "longsword": {
+      "id": "longsword",
+      "name": "Longsword",
+      "description": "Melee arc slash toward the nearest enemy. Short range, high damage.",
+      "damage": 35,
+      "cooldown": 0.7,
+      "range": 90,
+      "arc": 1.2,
+      "melee": "arc",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "color": "#c0c0c0",
+      "look": {
+        "shape": "sword",
+        "color": "#c0c0c0",
+        "accentColor": "#8a6d3b",
+        "glowColor": "#ffffff",
+        "glow": 0
+      }
+    },
+    "war_mace": {
+      "id": "war_mace",
+      "name": "War Mace",
+      "description": "Ground slam AoE around the knight with a brief stun.",
+      "damage": 25,
+      "cooldown": 1.1,
+      "radius": 110,
+      "stun": 0.5,
+      "melee": "aoe",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "range": 110,
+      "color": "#8a6d3b",
+      "look": {
+        "shape": "mace",
+        "color": "#5a3d1f",
+        "accentColor": "#6b6b6b",
+        "glowColor": "#ffd166",
+        "glow": 0
+      }
+    },
     "impaler_longbow": {
       "id": "impaler_longbow",
       "name": "Impaler Longbow",
@@ -97,6 +150,60 @@
         "glowColor": "#ffd166",
         "glow": 0.35
       }
+    },
+    "executioner's_edge": {
+      "id": "executioner's_edge",
+      "name": "Executioner's Edge",
+      "description": "Wide arc slash that restores HP per enemy hit.",
+      "damage": 55,
+      "cooldown": 0.6,
+      "range": 100,
+      "arc": 2.16,
+      "lifestealPerHit": 2,
+      "melee": "arc",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "color": "#ff6b6b",
+      "look": {
+        "shape": "sword",
+        "color": "#ff6b6b",
+        "accentColor": "#8b2a2a",
+        "glowColor": "#ff6b6b",
+        "glow": 0.3
+      }
+    },
+    "judgment": {
+      "id": "judgment",
+      "name": "Judgment",
+      "description": "Massive ground slam with a larger radius and longer stun.",
+      "damage": 40,
+      "cooldown": 0.9,
+      "radius": 154,
+      "stun": 0.75,
+      "melee": "aoe",
+      "maxProjectiles": 1,
+      "projectileRadius": 1,
+      "projectileSpeed": 1,
+      "projectileLifetime": 1,
+      "projectileCount": 0,
+      "projectileShape": "dot",
+      "pierce": 0,
+      "spread": 0,
+      "range": 154,
+      "color": "#ffd166",
+      "look": {
+        "shape": "mace",
+        "color": "#8a6d3b",
+        "accentColor": "#ffd166",
+        "glowColor": "#ffd166",
+        "glow": 0.4
+      }
     }
   },
   "fusions": [
@@ -115,6 +222,22 @@
       "result": "impaler_longbow",
       "name": "Impaler Fusion",
       "description": "Longbow + Armor Piercing into the Impaler Longbow: double damage and massive piercing."
+    },
+    {
+      "id": "executioners_fusion",
+      "weapon": "longsword",
+      "upgrade": "cleave",
+      "result": "executioner's_edge",
+      "name": "Executioner's Fusion",
+      "description": "Longsword + Cleave into the Executioner's Edge: arc ×1.8 and HP restore per enemy hit."
+    },
+    {
+      "id": "judgment_fusion",
+      "weapon": "war_mace",
+      "upgrade": "quake",
+      "result": "judgment",
+      "name": "Judgment Fusion",
+      "description": "War Mace + Quake into Judgment: radius +40% and stun +50%."
     }
   ]
 }

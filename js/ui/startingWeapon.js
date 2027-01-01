@@ -1,7 +1,7 @@
 import { formatStatWithUnit, getStatLabel } from '../game/stats.js';
 import { fillIcon } from './icons.js';
 
-const STARTING_WEAPON_STATS = ['damage', 'cooldown', 'pierce', 'projectileCount', 'range'];
+const STARTING_WEAPON_STATS = ['damage', 'cooldown', 'pierce', 'projectileCount', 'range', 'arc', 'radius', 'stun', 'lifestealPerHit'];
 
 /** @param {object} choice @returns {object} weapon definition */
 function getDefinition(choice) {
