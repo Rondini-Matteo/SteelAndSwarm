@@ -78,14 +78,16 @@
       <p id="level-up-fusion-legend" class="fusion-legend" hidden>⚒ Fusion component — combine it at the Forge.</p>
       <div id="level-up-layout">
         <section id="level-up-stats" class="stats-panel" aria-label="Current run statistics" hidden></section>
-        <div id="level-up-choices">
-          <button type="button" data-choice="0"></button>
-          <button type="button" data-choice="1"></button>
-          <button type="button" data-choice="2"></button>
+        <div id="level-up-choice-panel">
+          <div id="level-up-choices">
+            <button type="button" data-choice="0"></button>
+            <button type="button" data-choice="1"></button>
+            <button type="button" data-choice="2"></button>
+          </div>
+          <div class="dialog-actions level-up-reroll-actions">
+            <button id="level-up-reroll" type="button">RE-ROLL (3)</button>
+          </div>
         </div>
-      </div>
-      <div class="dialog-actions">
-        <button id="level-up-reroll" type="button">RE-ROLL (3)</button>
       </div>
     </dialog>
     <dialog id="secondary-weapon-dialog" aria-labelledby="secondary-weapon-title" aria-describedby="secondary-weapon-description">

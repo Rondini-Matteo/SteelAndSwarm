@@ -159,6 +159,10 @@ input:focus-visible {
   margin-top: 20px;
 }
 
+.level-up-reroll-actions {
+  justify-content: center;
+}
+
 .main-menu-actions {
   justify-content: center;
   flex-wrap: wrap;
@@ -293,6 +297,10 @@ dialog h3 {
 
 #level-up-layout .stats-panel {
   margin: 0;
+}
+
+#level-up-choice-panel {
+  min-width: 0;
 }
 
 #level-up-choices {
