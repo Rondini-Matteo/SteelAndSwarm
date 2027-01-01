@@ -9,12 +9,12 @@ const SECONDARY_WEAPON_STAT_KEYS = [
   'tickRate',
   'radius',
   'range',
-  'speed',
+  'speedFactor',
   'projectileCount',
   'pierce',
   'lifestealPerShot',
   'phaseInterval',
-  'phaseDuration',
+  'maxCharges',
 ];
 
 /** @param {object} definition @returns {{key: string, value: number}[]} displayable stats */

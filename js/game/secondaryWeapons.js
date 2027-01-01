@@ -64,7 +64,7 @@ export class SecondaryWeaponManager {
     this.wolfTarget = null;
     // Horizontal flip sign for upright rendering (never rotates).
     this.wolfFlip = 1;
-    // Ghost phase timer: grants brief invulnerability while hunting.
+    // Ghost charge timer: stores extra dodges on the player while hunting.
     this.phaseTimer = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
@@ -380,10 +380,12 @@ export class SecondaryWeaponManager {
   }
 
   /**
-   * Spirit Wolf: a spectral wolf follows the knight, chases its locked
-   * target (kept until that enemy dies), and bites whenever the bite
-   * cooldown is ready. While hunting, it periodically phases and grants
-   * the knight brief invulnerability.
+   * Spirit Wolf: a spectral wolf follows the knight at the knight's own
+   * speed (player.speed × speedFactor, so speed upgrades apply), chases
+   * its locked target (kept until that enemy dies), and bites whenever
+   * the bite cooldown is ready. While hunting, it periodically charges
+   * an extra dodge on the player, consumed only when the normal dodge
+   * roll fails.
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
@@ -395,6 +397,7 @@ export class SecondaryWeaponManager {
       this.wolfActive = true;
       this.wolfX = player.x;
       this.wolfY = player.y;
+      player.spiritDodges = 0;
     }
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
 
@@ -405,16 +408,23 @@ export class SecondaryWeaponManager {
       this.wolfTarget = target;
     }
 
-    // Ghost phase: once the interval elapses, phase on the next hunt and
-    // grant the knight brief invulnerability (waits for prey if none).
+    // Ghost charge: once the interval elapses while hunting, store an
+    // extra dodge on the player (capped at maxCharges). At full charges
+    // the timer rests so a spent charge takes a full interval to recharge.
     const phaseInterval = definition.phaseInterval || 0;
     if (phaseInterval > 0) {
-      this.phaseTimer += deltaTime;
-      if (this.phaseTimer >= phaseInterval && target) {
+      const maxCharges = definition.maxCharges || 1;
+      const charges = player.spiritDodges || 0;
+      if (charges >= maxCharges) {
         this.phaseTimer = 0;
-        player.invulnerability = Math.max(player.invulnerability || 0, definition.phaseDuration || 0);
-        if (effects && typeof effects.spawnPhase === 'function') {
-          effects.spawnPhase(player.x, player.y, definition.color);
+      } else {
+        this.phaseTimer += deltaTime;
+        if (this.phaseTimer >= phaseInterval && target) {
+          this.phaseTimer = 0;
+          player.spiritDodges = charges + 1;
+          if (effects && typeof effects.spawnPhase === 'function') {
+            effects.spawnPhase(player.x, player.y, definition.color);
+          }
         }
       }
     }
@@ -443,7 +453,8 @@ export class SecondaryWeaponManager {
     const dy = goalY - this.wolfY;
     const distance = Math.hypot(dx, dy);
     if (distance > 0.001) {
-      const step = Math.min(distance, definition.speed * deltaTime);
+      const speed = (player.speed || 0) * (definition.speedFactor || 1);
+      const step = Math.min(distance, speed * deltaTime);
       this.wolfX += (dx / distance) * step;
       this.wolfY += (dy / distance) * step;
       this.wolfFacingX = dx / distance;

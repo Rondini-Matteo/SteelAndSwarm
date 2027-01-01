@@ -35,7 +35,8 @@ const STAT_LABELS = {
   lifestealPerHit: 'HP per hit',
   stun: 'Stun duration',
   phaseInterval: 'Phase interval',
-  phaseDuration: 'Phase duration',
+  maxCharges: 'Max extra dodges',
+  speedFactor: 'Speed factor',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -57,7 +58,7 @@ const STAT_UNITS = {
   lifestealPerHit: ' HP/hit',
   stun: ' s',
   phaseInterval: ' s',
-  phaseDuration: ' s',
+  speedFactor: '×',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -237,8 +238,8 @@ export function getRunStatSections({
       if (typeof definition.range === 'number') {
         rows.push(statRow('Range', definition.range, 'range', 'secondary:range'));
       }
-      if (typeof definition.speed === 'number') {
-        rows.push(statRow('Move speed', definition.speed, 'speed', 'secondary:speed'));
+      if (typeof definition.speedFactor === 'number') {
+        rows.push(statRow('Speed factor', definition.speedFactor, 'speedFactor', 'secondary:speedFactor'));
       }
       if (typeof definition.pierce === 'number') {
         rows.push(statRow('Piercing', definition.pierce, 'pierce', 'secondary:pierce'));
@@ -252,8 +253,8 @@ export function getRunStatSections({
       if (typeof definition.phaseInterval === 'number') {
         rows.push(statRow('Phase interval', definition.phaseInterval, 'phaseInterval', 'secondary:phaseInterval'));
       }
-      if (typeof definition.phaseDuration === 'number') {
-        rows.push(statRow('Phase duration', definition.phaseDuration, 'phaseDuration', 'secondary:phaseDuration'));
+      if (typeof definition.maxCharges === 'number') {
+        rows.push(statRow('Max extra dodges', definition.maxCharges, 'maxCharges', 'secondary:maxCharges'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });

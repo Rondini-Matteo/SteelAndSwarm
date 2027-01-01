@@ -1237,6 +1237,9 @@ const gameConfig = {
     "visorColor": "#1a1d24",
     "shotFlashDuration": 0.12,
     "muzzleFlashColor": "#ffe9a8",
+    "ghostAlpha": 0.55,
+    "ghostAuraColor": "#bfe6ff",
+    "ghostAuraAlpha": 0.25,
     "animation": {
       "bobAmplitude": 2,
       "bobFrequency": 9,
@@ -3112,13 +3115,13 @@ const secondaryWeaponConfig = {
     "spirit_wolf": {
       "id": "spirit_wolf",
       "name": "Spirit Wolf",
-      "description": "A spectral wolf follows the knight, locks onto a nearby enemy until it dies, and bites it. Periodically phases to grant the knight brief invulnerability. Higher levels increase bite damage, attack speed, and phase frequency.",
+      "description": "A spectral wolf follows the knight at the knight's own speed, locks onto a nearby enemy until it dies, and bites it. Periodically charges an extra dodge that triggers when the normal dodge roll fails. Higher levels increase bite damage, attack speed, phase frequency, and at level 5 a second charge.",
       "damage": 16,
       "cooldown": 0.7,
-      "speed": 190,
+      "speedFactor": 1.0,
       "range": 320,
       "phaseInterval": 8,
-      "phaseDuration": 1.2,
+      "maxCharges": 1,
       "color": "#bfe6ff",
       "shadowColor": "#7fa8cc",
       "outlineColor": "#2a4a66",
@@ -3149,6 +3152,12 @@ const secondaryWeaponConfig = {
           "operation": "multiply",
           "value": 0.92,
           "min": 4
+        },
+        "maxCharges": {
+          "operation": "add",
+          "value": 1,
+          "everyLevels": 4,
+          "max": 2
         }
       }
     }
@@ -6349,7 +6358,8 @@ const STAT_LABELS = {
   lifestealPerHit: 'HP per hit',
   stun: 'Stun duration',
   phaseInterval: 'Phase interval',
-  phaseDuration: 'Phase duration',
+  maxCharges: 'Max extra dodges',
+  speedFactor: 'Speed factor',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -6371,7 +6381,7 @@ const STAT_UNITS = {
   lifestealPerHit: ' HP/hit',
   stun: ' s',
   phaseInterval: ' s',
-  phaseDuration: ' s',
+  speedFactor: '×',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -6551,8 +6561,8 @@ function getRunStatSections({
       if (typeof definition.range === 'number') {
         rows.push(statRow('Range', definition.range, 'range', 'secondary:range'));
       }
-      if (typeof definition.speed === 'number') {
-        rows.push(statRow('Move speed', definition.speed, 'speed', 'secondary:speed'));
+      if (typeof definition.speedFactor === 'number') {
+        rows.push(statRow('Speed factor', definition.speedFactor, 'speedFactor', 'secondary:speedFactor'));
       }
       if (typeof definition.pierce === 'number') {
         rows.push(statRow('Piercing', definition.pierce, 'pierce', 'secondary:pierce'));
@@ -6566,8 +6576,8 @@ function getRunStatSections({
       if (typeof definition.phaseInterval === 'number') {
         rows.push(statRow('Phase interval', definition.phaseInterval, 'phaseInterval', 'secondary:phaseInterval'));
       }
-      if (typeof definition.phaseDuration === 'number') {
-        rows.push(statRow('Phase duration', definition.phaseDuration, 'phaseDuration', 'secondary:phaseDuration'));
+      if (typeof definition.maxCharges === 'number') {
+        rows.push(statRow('Max extra dodges', definition.maxCharges, 'maxCharges', 'secondary:maxCharges'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });
@@ -6705,6 +6715,8 @@ function updatePlayer(player, movement, deltaTime, bounds) {
  * A successful dodge grants brief invincibility (dodgeInvulnerability) so that
  * crowds of contact damage cannot re-roll every frame and burst the player down,
  * and notifies onDodge for visual/audio feedback.
+ * If the normal dodge roll fails, a stored Spirit Wolf charge (spiritDodges)
+ * is consumed instead: the hit is negated exactly like a successful dodge.
  * @param {object} player
  * @param {number} amount
  * @param {() => number} [random] random source
@@ -6713,6 +6725,12 @@ function updatePlayer(player, movement, deltaTime, bounds) {
 function damagePlayer(player, amount, random = Math.random) {
   if (player.dead || player.invulnerability > 0) return false;
   if (rollDodge(player, random)) {
+    if (player.dodgeInvulnerability > 0) player.invulnerability = player.dodgeInvulnerability;
+    if (player.onDodge) player.onDodge();
+    return false;
+  }
+  if ((player.spiritDodges || 0) > 0) {
+    player.spiritDodges -= 1;
     if (player.dodgeInvulnerability > 0) player.invulnerability = player.dodgeInvulnerability;
     if (player.onDodge) player.onDodge();
     return false;
@@ -6777,6 +6795,18 @@ function drawPlayer(context, player, colors, weaponLook) {
   context.beginPath();
   context.ellipse(0, radius * 0.8, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
   context.fill();
+
+  // Ghost mode while a Spirit Wolf dodge charge is stored: a translucent
+  // blue-white aura ring and a see-through knight so the player can see
+  // the extra dodge is ready.
+  if ((player.spiritDodges || 0) > 0) {
+    context.globalAlpha = colors.ghostAuraAlpha ?? 0.25;
+    context.fillStyle = colors.ghostAuraColor || '#bfe6ff';
+    context.beginPath();
+    context.arc(0, 0, radius * 1.35, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = colors.ghostAlpha ?? 0.55;
+  }
 
   // Body bob: vertical screen-space offset while walking; the shadow stays
   // grounded so the knight appears to step up and down.
@@ -7649,7 +7679,7 @@ class SecondaryWeaponManager {
     this.wolfTarget = null;
     // Horizontal flip sign for upright rendering (never rotates).
     this.wolfFlip = 1;
-    // Ghost phase timer: grants brief invulnerability while hunting.
+    // Ghost charge timer: stores extra dodges on the player while hunting.
     this.phaseTimer = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
@@ -7965,10 +7995,12 @@ class SecondaryWeaponManager {
   }
 
   /**
-   * Spirit Wolf: a spectral wolf follows the knight, chases its locked
-   * target (kept until that enemy dies), and bites whenever the bite
-   * cooldown is ready. While hunting, it periodically phases and grants
-   * the knight brief invulnerability.
+   * Spirit Wolf: a spectral wolf follows the knight at the knight's own
+   * speed (player.speed × speedFactor, so speed upgrades apply), chases
+   * its locked target (kept until that enemy dies), and bites whenever
+   * the bite cooldown is ready. While hunting, it periodically charges
+   * an extra dodge on the player, consumed only when the normal dodge
+   * roll fails.
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
@@ -7980,6 +8012,7 @@ class SecondaryWeaponManager {
       this.wolfActive = true;
       this.wolfX = player.x;
       this.wolfY = player.y;
+      player.spiritDodges = 0;
     }
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
 
@@ -7990,16 +8023,23 @@ class SecondaryWeaponManager {
       this.wolfTarget = target;
     }
 
-    // Ghost phase: once the interval elapses, phase on the next hunt and
-    // grant the knight brief invulnerability (waits for prey if none).
+    // Ghost charge: once the interval elapses while hunting, store an
+    // extra dodge on the player (capped at maxCharges). At full charges
+    // the timer rests so a spent charge takes a full interval to recharge.
     const phaseInterval = definition.phaseInterval || 0;
     if (phaseInterval > 0) {
-      this.phaseTimer += deltaTime;
-      if (this.phaseTimer >= phaseInterval && target) {
+      const maxCharges = definition.maxCharges || 1;
+      const charges = player.spiritDodges || 0;
+      if (charges >= maxCharges) {
         this.phaseTimer = 0;
-        player.invulnerability = Math.max(player.invulnerability || 0, definition.phaseDuration || 0);
-        if (effects && typeof effects.spawnPhase === 'function') {
-          effects.spawnPhase(player.x, player.y, definition.color);
+      } else {
+        this.phaseTimer += deltaTime;
+        if (this.phaseTimer >= phaseInterval && target) {
+          this.phaseTimer = 0;
+          player.spiritDodges = charges + 1;
+          if (effects && typeof effects.spawnPhase === 'function') {
+            effects.spawnPhase(player.x, player.y, definition.color);
+          }
         }
       }
     }
@@ -8028,7 +8068,8 @@ class SecondaryWeaponManager {
     const dy = goalY - this.wolfY;
     const distance = Math.hypot(dx, dy);
     if (distance > 0.001) {
-      const step = Math.min(distance, definition.speed * deltaTime);
+      const speed = (player.speed || 0) * (definition.speedFactor || 1);
+      const step = Math.min(distance, speed * deltaTime);
       this.wolfX += (dx / distance) * step;
       this.wolfY += (dy / distance) * step;
       this.wolfFacingX = dx / distance;
@@ -12682,12 +12723,12 @@ const SECONDARY_WEAPON_STAT_KEYS = [
   'tickRate',
   'radius',
   'range',
-  'speed',
+  'speedFactor',
   'projectileCount',
   'pierce',
   'lifestealPerShot',
   'phaseInterval',
-  'phaseDuration',
+  'maxCharges',
 ];
 
 /** @param {object} definition @returns {{key: string, value: number}[]} displayable stats */

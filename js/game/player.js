@@ -81,6 +81,8 @@ export function updatePlayer(player, movement, deltaTime, bounds) {
  * A successful dodge grants brief invincibility (dodgeInvulnerability) so that
  * crowds of contact damage cannot re-roll every frame and burst the player down,
  * and notifies onDodge for visual/audio feedback.
+ * If the normal dodge roll fails, a stored Spirit Wolf charge (spiritDodges)
+ * is consumed instead: the hit is negated exactly like a successful dodge.
  * @param {object} player
  * @param {number} amount
  * @param {() => number} [random] random source
@@ -89,6 +91,12 @@ export function updatePlayer(player, movement, deltaTime, bounds) {
 export function damagePlayer(player, amount, random = Math.random) {
   if (player.dead || player.invulnerability > 0) return false;
   if (rollDodge(player, random)) {
+    if (player.dodgeInvulnerability > 0) player.invulnerability = player.dodgeInvulnerability;
+    if (player.onDodge) player.onDodge();
+    return false;
+  }
+  if ((player.spiritDodges || 0) > 0) {
+    player.spiritDodges -= 1;
     if (player.dodgeInvulnerability > 0) player.invulnerability = player.dodgeInvulnerability;
     if (player.onDodge) player.onDodge();
     return false;
@@ -153,6 +161,18 @@ export function drawPlayer(context, player, colors, weaponLook) {
   context.beginPath();
   context.ellipse(0, radius * 0.8, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
   context.fill();
+
+  // Ghost mode while a Spirit Wolf dodge charge is stored: a translucent
+  // blue-white aura ring and a see-through knight so the player can see
+  // the extra dodge is ready.
+  if ((player.spiritDodges || 0) > 0) {
+    context.globalAlpha = colors.ghostAuraAlpha ?? 0.25;
+    context.fillStyle = colors.ghostAuraColor || '#bfe6ff';
+    context.beginPath();
+    context.arc(0, 0, radius * 1.35, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = colors.ghostAlpha ?? 0.55;
+  }
 
   // Body bob: vertical screen-space offset while walking; the shadow stays
   // grounded so the knight appears to step up and down.

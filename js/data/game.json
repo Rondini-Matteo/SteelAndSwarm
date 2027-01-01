@@ -33,6 +33,9 @@
     "visorColor": "#1a1d24",
     "shotFlashDuration": 0.12,
     "muzzleFlashColor": "#ffe9a8",
+    "ghostAlpha": 0.55,
+    "ghostAuraColor": "#bfe6ff",
+    "ghostAuraAlpha": 0.25,
     "animation": {
       "bobAmplitude": 2,
       "bobFrequency": 9,
