@@ -138,8 +138,13 @@ export class LevelUpDialog {
    * @param {number} [reroll.remaining] remaining rerolls in this run
    * @param {boolean} [reroll.canReroll] whether a different choice is available
    * @param {() => void} [reroll.onReroll] generate and display new choices
+   * @param {string} [ownedWeaponId] id of the current primary weapon, used to
+   * filter out upgrades restricted by `appliesTo` to a different weapon
    */
-  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null) {
+  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null, ownedWeaponId = null) {
+    if (ownedWeaponId) {
+      choices = choices.filter((choice) => !choice.appliesTo || choice.appliesTo === ownedWeaponId);
+    }
     this.choices = choices;
     this.onChoose = onChoose;
     this.onReroll = reroll && typeof reroll.onReroll === 'function' ? reroll.onReroll : null;

@@ -40,12 +40,28 @@ export class UpgradeSystem {
     this.syncSecondaryUpgrades();
   }
 
+  /** @returns {string} id of the current primary weapon definition */
+  getWeaponId() {
+    return this.weapon && this.weapon.definition ? this.weapon.definition.id : '';
+  }
+
+  /**
+   * @param {object} definition upgrade definition
+   * @returns {boolean} whether the upgrade may apply to the current primary
+   * weapon. Upgrades with an `appliesTo` restriction only match that weapon
+   * id; upgrades without it apply to any primary weapon as before.
+   */
+  isAllowedForWeapon(definition) {
+    return !definition.appliesTo || definition.appliesTo === this.getWeaponId();
+  }
+
   /** @returns {object[]} upgrades that can still be offered in this run */
   getAvailableUpgrades() {
     const available = [];
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
       if (definition.shopOnly) continue;
+      if (!this.isAllowedForWeapon(definition)) continue;
       const level = this.levels[definition.id] || 0;
       if (level < definition.maxLevel) available.push(definition);
     }
@@ -101,6 +117,7 @@ export class UpgradeSystem {
    */
   getUpgradePreview(definition) {
     const effects = [];
+    if (!this.isAllowedForWeapon(definition)) return effects;
     const addEffect = (target, stat, targetName, key) => {
       if (!target || !(stat in target)) return;
       const current = target[stat] ?? 0;
@@ -138,6 +155,7 @@ export class UpgradeSystem {
 
     if (
       definition.target === 'weapon'
+      && !definition.appliesTo
       && this.secondaryWeapons
       && this.secondaryWeapons.hasActiveWeapon()
       && this.secondaryWeapons.definition
@@ -204,6 +222,7 @@ export class UpgradeSystem {
    * @param {boolean} [applyHeal]
    */
   applyStat(definition, applyHeal = true) {
+    if (!this.isAllowedForWeapon(definition)) return;
     const target = this.getTarget(definition);
     const current = target[definition.stat] ?? 0;
     const next = calculateUpgradeValue(definition, current);
@@ -216,11 +235,16 @@ export class UpgradeSystem {
     }
   }
 
-  /** @param {object} definition */
+  /**
+   * @param {object} definition
+   * @returns {boolean} whether the upgrade was applied
+   */
   apply(definition) {
+    if (!this.isAllowedForWeapon(definition)) return false;
     this.applyStat(definition);
     this.levels[definition.id] = (this.levels[definition.id] || 0) + 1;
     if (definition.target === 'weapon') this.syncSecondaryUpgrades();
+    return true;
   }
 
   /** Reapply owned weapon upgrades after an evolved base weapon replaces its stats. */
@@ -228,6 +252,7 @@ export class UpgradeSystem {
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
       if (definition.target !== 'weapon') continue;
+      if (!this.isAllowedForWeapon(definition)) continue;
       const level = this.levels[definition.id] || 0;
       for (let levelIndex = 0; levelIndex < level; levelIndex++) {
         this.applyStat(definition, false);
@@ -244,6 +269,7 @@ export class UpgradeSystem {
   consumeUpgrade(id) {
     const definition = this.config.upgrades.find((item) => item.id === id);
     if (!definition || !this.levels[id]) return false;
+    if (!this.isAllowedForWeapon(definition)) return false;
     const target = this.getTarget(definition);
     const current = target[definition.stat] ?? 0;
     let previous = definition.operation === 'multiply'

@@ -99,6 +99,28 @@
       "maxLevel": 5
     },
     {
+      "id": "cleave",
+      "name": "Cleave",
+      "description": "Increase longsword arc width by 20%.",
+      "target": "weapon",
+      "stat": "arc",
+      "operation": "multiply",
+      "value": 1.2,
+      "maxLevel": 5,
+      "appliesTo": "longsword"
+    },
+    {
+      "id": "quake",
+      "name": "Quake",
+      "description": "Increase war mace slam radius by 20%.",
+      "target": "weapon",
+      "stat": "radius",
+      "operation": "multiply",
+      "value": 1.2,
+      "maxLevel": 5,
+      "appliesTo": "war_mace"
+    },
+    {
       "id": "field_dressing",
       "name": "Field Dressing",
       "description": "Regain 3 HP every 8 seconds; each level shortens the interval.",

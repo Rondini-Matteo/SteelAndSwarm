@@ -365,6 +365,7 @@ export function createSession({
             presentChoices(nextChoices);
           },
         },
+        weapon.definition.id,
       );
     };
 

@@ -26,6 +26,7 @@ const STAT_LABELS = {
   magnetRadius: 'Magnet radius',
   scoreMultiplier: 'Score multiplier',
   pierce: 'Piercing',
+  arc: 'Arc width',
   healLevel: 'Healing level',
   projectileCount: 'Projectiles',
   range: 'Range',

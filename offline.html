@@ -2576,6 +2576,28 @@ const progressionConfig = {
       "maxLevel": 5
     },
     {
+      "id": "cleave",
+      "name": "Cleave",
+      "description": "Increase longsword arc width by 20%.",
+      "target": "weapon",
+      "stat": "arc",
+      "operation": "multiply",
+      "value": 1.2,
+      "maxLevel": 5,
+      "appliesTo": "longsword"
+    },
+    {
+      "id": "quake",
+      "name": "Quake",
+      "description": "Increase war mace slam radius by 20%.",
+      "target": "weapon",
+      "stat": "radius",
+      "operation": "multiply",
+      "value": 1.2,
+      "maxLevel": 5,
+      "appliesTo": "war_mace"
+    },
+    {
       "id": "field_dressing",
       "name": "Field Dressing",
       "description": "Regain 3 HP every 8 seconds; each level shortens the interval.",
@@ -5822,6 +5844,7 @@ const STAT_LABELS = {
   magnetRadius: 'Magnet radius',
   scoreMultiplier: 'Score multiplier',
   pierce: 'Piercing',
+  arc: 'Arc width',
   healLevel: 'Healing level',
   projectileCount: 'Projectiles',
   range: 'Range',
@@ -7096,6 +7119,9 @@ class SecondaryWeaponManager {
     for (let index = 0; index < this.upgradeDefinitions.length; index++) {
       const upgrade = this.upgradeDefinitions[index];
       if (upgrade.target !== 'weapon') continue;
+      // Upgrades restricted to a specific primary weapon (`appliesTo`) never
+      // apply to secondary weapons.
+      if (upgrade.appliesTo) continue;
       const level = this.upgradeLevels[upgrade.id] || 0;
       for (let levelIndex = 0; levelIndex < level; levelIndex++) {
         this.applyUpgradeToDefinition(upgrade);
@@ -8038,6 +8064,7 @@ function createSession({
             presentChoices(nextChoices);
           },
         },
+        weapon.definition.id,
       );
     };
 
@@ -8447,12 +8474,28 @@ class UpgradeSystem {
     this.syncSecondaryUpgrades();
   }
 
+  /** @returns {string} id of the current primary weapon definition */
+  getWeaponId() {
+    return this.weapon && this.weapon.definition ? this.weapon.definition.id : '';
+  }
+
+  /**
+   * @param {object} definition upgrade definition
+   * @returns {boolean} whether the upgrade may apply to the current primary
+   * weapon. Upgrades with an `appliesTo` restriction only match that weapon
+   * id; upgrades without it apply to any primary weapon as before.
+   */
+  isAllowedForWeapon(definition) {
+    return !definition.appliesTo || definition.appliesTo === this.getWeaponId();
+  }
+
   /** @returns {object[]} upgrades that can still be offered in this run */
   getAvailableUpgrades() {
     const available = [];
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
       if (definition.shopOnly) continue;
+      if (!this.isAllowedForWeapon(definition)) continue;
       const level = this.levels[definition.id] || 0;
       if (level < definition.maxLevel) available.push(definition);
     }
@@ -8508,6 +8551,7 @@ class UpgradeSystem {
    */
   getUpgradePreview(definition) {
     const effects = [];
+    if (!this.isAllowedForWeapon(definition)) return effects;
     const addEffect = (target, stat, targetName, key) => {
       if (!target || !(stat in target)) return;
       const current = target[stat] ?? 0;
@@ -8545,6 +8589,7 @@ class UpgradeSystem {
 
     if (
       definition.target === 'weapon'
+      && !definition.appliesTo
       && this.secondaryWeapons
       && this.secondaryWeapons.hasActiveWeapon()
       && this.secondaryWeapons.definition
@@ -8611,6 +8656,7 @@ class UpgradeSystem {
    * @param {boolean} [applyHeal]
    */
   applyStat(definition, applyHeal = true) {
+    if (!this.isAllowedForWeapon(definition)) return;
     const target = this.getTarget(definition);
     const current = target[definition.stat] ?? 0;
     const next = calculateUpgradeValue(definition, current);
@@ -8623,11 +8669,16 @@ class UpgradeSystem {
     }
   }
 
-  /** @param {object} definition */
+  /**
+   * @param {object} definition
+   * @returns {boolean} whether the upgrade was applied
+   */
   apply(definition) {
+    if (!this.isAllowedForWeapon(definition)) return false;
     this.applyStat(definition);
     this.levels[definition.id] = (this.levels[definition.id] || 0) + 1;
     if (definition.target === 'weapon') this.syncSecondaryUpgrades();
+    return true;
   }
 
   /** Reapply owned weapon upgrades after an evolved base weapon replaces its stats. */
@@ -8635,6 +8686,7 @@ class UpgradeSystem {
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
       if (definition.target !== 'weapon') continue;
+      if (!this.isAllowedForWeapon(definition)) continue;
       const level = this.levels[definition.id] || 0;
       for (let levelIndex = 0; levelIndex < level; levelIndex++) {
         this.applyStat(definition, false);
@@ -8651,6 +8703,7 @@ class UpgradeSystem {
   consumeUpgrade(id) {
     const definition = this.config.upgrades.find((item) => item.id === id);
     if (!definition || !this.levels[id]) return false;
+    if (!this.isAllowedForWeapon(definition)) return false;
     const target = this.getTarget(definition);
     const current = target[definition.stat] ?? 0;
     let previous = definition.operation === 'multiply'
@@ -9473,6 +9526,46 @@ function drawUpgradeIcon(context, id) {
       context.moveTo(13, 35);
       context.lineTo(35, 13);
       context.stroke();
+      break;
+    }
+    case 'cleave': {
+      // Wide sword arc: layered slash strokes sweeping across the icon.
+      context.strokeStyle = c.outline;
+      context.lineWidth = 7;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.4, -Math.PI / 8);
+      context.stroke();
+      context.strokeStyle = c.steel;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.4, -Math.PI / 8);
+      context.stroke();
+      context.strokeStyle = c.parchment;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.2, -Math.PI / 9);
+      context.stroke();
+      break;
+    }
+    case 'quake': {
+      // Ground slam: expanding shockwave rings from the impact point.
+      const rings = [
+        { radius: 8, color: c.gold, width: 3 },
+        { radius: 16, color: c.brown, width: 3 },
+        { radius: 24, color: c.steelDark, width: 2.5 },
+      ];
+      for (const ring of rings) {
+        context.strokeStyle = c.outline;
+        context.lineWidth = ring.width + 2;
+        context.beginPath();
+        context.arc(24, 26, ring.radius, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = ring.color;
+        context.lineWidth = ring.width;
+        context.beginPath();
+        context.arc(24, 26, ring.radius, 0, Math.PI * 2);
+        context.stroke();
+      }
       break;
     }
     case 'field_dressing': {
@@ -11613,8 +11706,13 @@ class LevelUpDialog {
    * @param {number} [reroll.remaining] remaining rerolls in this run
    * @param {boolean} [reroll.canReroll] whether a different choice is available
    * @param {() => void} [reroll.onReroll] generate and display new choices
+   * @param {string} [ownedWeaponId] id of the current primary weapon, used to
+   * filter out upgrades restricted by `appliesTo` to a different weapon
    */
-  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null) {
+  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null, ownedWeaponId = null) {
+    if (ownedWeaponId) {
+      choices = choices.filter((choice) => !choice.appliesTo || choice.appliesTo === ownedWeaponId);
+    }
     this.choices = choices;
     this.onChoose = onChoose;
     this.onReroll = reroll && typeof reroll.onReroll === 'function' ? reroll.onReroll : null;

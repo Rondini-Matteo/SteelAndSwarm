@@ -157,6 +157,9 @@ export class SecondaryWeaponManager {
     for (let index = 0; index < this.upgradeDefinitions.length; index++) {
       const upgrade = this.upgradeDefinitions[index];
       if (upgrade.target !== 'weapon') continue;
+      // Upgrades restricted to a specific primary weapon (`appliesTo`) never
+      // apply to secondary weapons.
+      if (upgrade.appliesTo) continue;
       const level = this.upgradeLevels[upgrade.id] || 0;
       for (let levelIndex = 0; levelIndex < level; levelIndex++) {
         this.applyUpgradeToDefinition(upgrade);

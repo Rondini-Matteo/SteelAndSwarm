@@ -478,6 +478,46 @@ function drawUpgradeIcon(context, id) {
       context.stroke();
       break;
     }
+    case 'cleave': {
+      // Wide sword arc: layered slash strokes sweeping across the icon.
+      context.strokeStyle = c.outline;
+      context.lineWidth = 7;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.4, -Math.PI / 8);
+      context.stroke();
+      context.strokeStyle = c.steel;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.4, -Math.PI / 8);
+      context.stroke();
+      context.strokeStyle = c.parchment;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(14, 40, 34, -Math.PI / 2.2, -Math.PI / 9);
+      context.stroke();
+      break;
+    }
+    case 'quake': {
+      // Ground slam: expanding shockwave rings from the impact point.
+      const rings = [
+        { radius: 8, color: c.gold, width: 3 },
+        { radius: 16, color: c.brown, width: 3 },
+        { radius: 24, color: c.steelDark, width: 2.5 },
+      ];
+      for (const ring of rings) {
+        context.strokeStyle = c.outline;
+        context.lineWidth = ring.width + 2;
+        context.beginPath();
+        context.arc(24, 26, ring.radius, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = ring.color;
+        context.lineWidth = ring.width;
+        context.beginPath();
+        context.arc(24, 26, ring.radius, 0, Math.PI * 2);
+        context.stroke();
+      }
+      break;
+    }
     case 'field_dressing': {
       // Healing cross on a bandage.
       context.fillStyle = c.parchment;
