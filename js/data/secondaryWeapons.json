@@ -91,11 +91,13 @@
     "spirit_wolf": {
       "id": "spirit_wolf",
       "name": "Spirit Wolf",
-      "description": "A spectral wolf follows the knight, chases nearby enemies, and bites them. Higher levels increase bite damage and attack speed.",
-      "damage": 10,
-      "cooldown": 0.9,
+      "description": "A spectral wolf follows the knight, locks onto a nearby enemy until it dies, and bites it. Periodically phases to grant the knight brief invulnerability. Higher levels increase bite damage, attack speed, and phase frequency.",
+      "damage": 16,
+      "cooldown": 0.7,
       "speed": 190,
       "range": 320,
+      "phaseInterval": 8,
+      "phaseDuration": 1.2,
       "color": "#bfe6ff",
       "shadowColor": "#7fa8cc",
       "outlineColor": "#2a4a66",
@@ -113,8 +115,9 @@
         "alpha": 0.85
       },
       "levelScaling": {
-        "damage": { "operation": "add", "value": 3 },
-        "cooldown": { "operation": "multiply", "value": 0.9, "min": 0.3 }
+        "damage": { "operation": "add", "value": 4 },
+        "cooldown": { "operation": "multiply", "value": 0.9, "min": 0.25 },
+        "phaseInterval": { "operation": "multiply", "value": 0.92, "min": 4 }
       }
     }
   },

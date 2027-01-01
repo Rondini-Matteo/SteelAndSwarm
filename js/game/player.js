@@ -367,8 +367,10 @@ function drawLongbow(context, look, colors, radius) {
 }
 
 /**
- * Draw a generic top-down blade pointing along +x, origin at the hand.
- * Used as the fallback look and as the base for future melee weapon shapes.
+ * Draw a top-down pointed blade pointing along +x, origin at the hand.
+ * Tapered cel-shaded blade with a sharp tip, hard-edged highlight,
+ * crossguard, and grip. Used as the fallback look and as the base for
+ * future melee weapon shapes.
  * @param {CanvasRenderingContext2D} context
  * @param {object} look
  * @param {object} colors
@@ -377,24 +379,51 @@ function drawLongbow(context, look, colors, radius) {
  */
 function drawBlade(context, look, colors, radius) {
   const r = radius;
+  const blade = look.color || colors.swordColor;
+  const accent = look.accentColor || colors.accentColor;
+  const outline = '#14100c';
+  const length = r * 1.35;
+  const halfWidth = Math.max(2.5, r * 0.14);
 
-  // Blade
-  context.strokeStyle = look.color || colors.swordColor;
-  context.lineWidth = 4;
+  // Grip behind the hand.
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(3, r * 0.14);
   context.beginPath();
-  context.moveTo(0, 0);
-  context.lineTo(r * 1.1, 0);
+  context.moveTo(-r * 0.25, 0);
+  context.lineTo(r * 0.12, 0);
   context.stroke();
 
-  // Crossguard
-  context.strokeStyle = look.accentColor || colors.accentColor;
-  context.lineWidth = 3;
+  // Blade: tapered polygon ending in a sharp point.
+  context.fillStyle = blade;
+  context.strokeStyle = outline;
+  context.lineWidth = 1.5;
   context.beginPath();
-  context.moveTo(r * 0.15, -r * 0.18);
-  context.lineTo(r * 0.15, r * 0.18);
+  context.moveTo(r * 0.1, -halfWidth);
+  context.lineTo(length * 0.72, -halfWidth * 0.85);
+  context.lineTo(length, 0);
+  context.lineTo(length * 0.72, halfWidth * 0.85);
+  context.lineTo(r * 0.1, halfWidth);
+  context.closePath();
+  context.fill();
   context.stroke();
 
-  return r * 1.1;
+  // Hard-edged highlight along the upper half (cel-shaded two-tone).
+  context.strokeStyle = look.highlightColor || '#ffffff';
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(r * 0.2, -halfWidth * 0.45);
+  context.lineTo(length * 0.7, -halfWidth * 0.4);
+  context.stroke();
+
+  // Crossguard.
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(3, r * 0.16);
+  context.beginPath();
+  context.moveTo(r * 0.12, -r * 0.24);
+  context.lineTo(r * 0.12, r * 0.24);
+  context.stroke();
+
+  return length;
 }
 
 /**

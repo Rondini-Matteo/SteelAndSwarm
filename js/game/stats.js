@@ -34,6 +34,8 @@ const STAT_LABELS = {
   lifestealPerShot: 'HP per hit',
   lifestealPerHit: 'HP per hit',
   stun: 'Stun duration',
+  phaseInterval: 'Phase interval',
+  phaseDuration: 'Phase duration',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -54,6 +56,8 @@ const STAT_UNITS = {
   lifestealPerShot: ' HP/hit',
   lifestealPerHit: ' HP/hit',
   stun: ' s',
+  phaseInterval: ' s',
+  phaseDuration: ' s',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -244,6 +248,12 @@ export function getRunStatSections({
       }
       if (typeof definition.lifestealPerShot === 'number') {
         rows.push(statRow('HP per hit', definition.lifestealPerShot, 'lifestealPerShot', 'secondary:lifestealPerShot'));
+      }
+      if (typeof definition.phaseInterval === 'number') {
+        rows.push(statRow('Phase interval', definition.phaseInterval, 'phaseInterval', 'secondary:phaseInterval'));
+      }
+      if (typeof definition.phaseDuration === 'number') {
+        rows.push(statRow('Phase duration', definition.phaseDuration, 'phaseDuration', 'secondary:phaseDuration'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });

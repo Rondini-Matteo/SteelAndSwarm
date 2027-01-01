@@ -60,6 +60,12 @@ export class SecondaryWeaponManager {
     this.wolfY = 0;
     this.wolfFacingX = 1;
     this.wolfFacingY = 0;
+    // Sticky target: the wolf keeps chasing this enemy until it dies.
+    this.wolfTarget = null;
+    // Horizontal flip sign for upright rendering (never rotates).
+    this.wolfFlip = 1;
+    // Ghost phase timer: grants brief invulnerability while hunting.
+    this.phaseTimer = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
     const maxProjectiles = Math.max(1, twinShot.maxProjectiles || 1);
@@ -223,6 +229,8 @@ export class SecondaryWeaponManager {
     this.auraTimer = 0;
     this.cooldown = 0;
     this.wolfActive = false;
+    this.wolfTarget = null;
+    this.phaseTimer = 0;
     for (let index = 0; index < this.projectiles.length; index++) {
       this.projectiles[index].active = false;
     }
@@ -372,8 +380,10 @@ export class SecondaryWeaponManager {
   }
 
   /**
-   * Spirit Wolf: a spectral wolf follows the knight, chases the nearest enemy
-   * within range, and bites it whenever the bite cooldown is ready.
+   * Spirit Wolf: a spectral wolf follows the knight, chases its locked
+   * target (kept until that enemy dies), and bites whenever the bite
+   * cooldown is ready. While hunting, it periodically phases and grants
+   * the knight brief invulnerability.
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
@@ -388,7 +398,27 @@ export class SecondaryWeaponManager {
     }
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
 
-    const target = this.findNearestEnemy(player, enemies, definition.range);
+    // Sticky target: never switch prey while the locked enemy is alive.
+    let target = this.wolfTarget;
+    if (!target || !target.active) {
+      target = this.findNearestEnemy(player, enemies, definition.range);
+      this.wolfTarget = target;
+    }
+
+    // Ghost phase: once the interval elapses, phase on the next hunt and
+    // grant the knight brief invulnerability (waits for prey if none).
+    const phaseInterval = definition.phaseInterval || 0;
+    if (phaseInterval > 0) {
+      this.phaseTimer += deltaTime;
+      if (this.phaseTimer >= phaseInterval && target) {
+        this.phaseTimer = 0;
+        player.invulnerability = Math.max(player.invulnerability || 0, definition.phaseDuration || 0);
+        if (effects && typeof effects.spawnPhase === 'function') {
+          effects.spawnPhase(player.x, player.y, definition.color);
+        }
+      }
+    }
+
     let goalX;
     let goalY;
     if (target) {
@@ -418,6 +448,9 @@ export class SecondaryWeaponManager {
       this.wolfY += (dy / distance) * step;
       this.wolfFacingX = dx / distance;
       this.wolfFacingY = dy / distance;
+      // Update the horizontal flip only on significant sideways movement,
+      // so vertical chases don't flicker the sprite.
+      if (Math.abs(this.wolfFacingX) > 0.2) this.wolfFlip = this.wolfFacingX < 0 ? -1 : 1;
     }
 
     if (!target || this.cooldown > 0) return;
@@ -840,8 +873,10 @@ export class SecondaryWeaponManager {
   }
 
   /**
-   * Draw the spectral wolf in local space facing +x: flat cel-shaded base
-   * tone, one hard-edged shadow tone, dark outline, and sine-gait legs.
+   * Draw the spectral wolf upright in local space facing +x, mirrored
+   * horizontally based on movement direction (never rotated, so it stays
+   * upright like the other sprites). Flat cel-shaded base tone, one
+   * hard-edged shadow tone, dark outline, and sine-gait legs.
    * All sizes and colors come from the weapon definition's visual block.
    * @param {CanvasRenderingContext2D} context
    */
@@ -863,7 +898,7 @@ export class SecondaryWeaponManager {
 
     context.save();
     context.translate(this.wolfX, this.wolfY);
-    context.rotate(Math.atan2(this.wolfFacingY, this.wolfFacingX));
+    context.scale(this.wolfFlip, 1);
     context.globalAlpha = visual.alpha ?? 0.85;
     context.lineJoin = 'round';
     context.lineCap = 'round';

@@ -1987,7 +1987,10 @@ const gameConfig = {
     "smiteHeight": 140,
     "smiteWidth": 4,
     "smiteCoreWidth": 1.5,
-    "smiteImpactRadius": 26
+    "smiteImpactRadius": 26,
+    "phaseDuration": 0.6,
+    "phaseRadius": 44,
+    "phaseWidth": 3
   },
   "scoring": {
     "killPoints": 10,
@@ -3109,11 +3112,13 @@ const secondaryWeaponConfig = {
     "spirit_wolf": {
       "id": "spirit_wolf",
       "name": "Spirit Wolf",
-      "description": "A spectral wolf follows the knight, chases nearby enemies, and bites them. Higher levels increase bite damage and attack speed.",
-      "damage": 10,
-      "cooldown": 0.9,
+      "description": "A spectral wolf follows the knight, locks onto a nearby enemy until it dies, and bites it. Periodically phases to grant the knight brief invulnerability. Higher levels increase bite damage, attack speed, and phase frequency.",
+      "damage": 16,
+      "cooldown": 0.7,
       "speed": 190,
       "range": 320,
+      "phaseInterval": 8,
+      "phaseDuration": 1.2,
       "color": "#bfe6ff",
       "shadowColor": "#7fa8cc",
       "outlineColor": "#2a4a66",
@@ -3133,12 +3138,17 @@ const secondaryWeaponConfig = {
       "levelScaling": {
         "damage": {
           "operation": "add",
-          "value": 3
+          "value": 4
         },
         "cooldown": {
           "operation": "multiply",
           "value": 0.9,
-          "min": 0.3
+          "min": 0.25
+        },
+        "phaseInterval": {
+          "operation": "multiply",
+          "value": 0.92,
+          "min": 4
         }
       }
     }
@@ -4789,11 +4799,15 @@ const DEFAULT_CONFIG = {
   smiteWidth: 4,
   smiteCoreWidth: 1.5,
   smiteImpactRadius: 26,
+  phaseDuration: 0.6,
+  phaseRadius: 44,
+  phaseWidth: 3,
 };
 
 /**
  * Fixed-size pool for chain-lightning arcs, critical markers, healing hearts,
- * dodge markers, melee slash arcs, ground-slam rings, and holy smite bolts.
+ * dodge markers, melee slash arcs, ground-slam rings, holy smite bolts,
+ * and ghost phase rings.
  * Effect points are preallocated and reused so spawning and rendering do not
  * allocate new effect objects.
  */
@@ -4989,6 +5003,25 @@ class EffectPool {
     }
   }
 
+  /**
+   * Spawn a ghost phase ring expanding around the player, marking the
+   * Spirit Wolf's brief invulnerability grant.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {string} [color] ring color
+   */
+  spawnPhase(x, y, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'phase';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.color = color || this.config.color;
+    effect.duration = this.config.phaseDuration;
+    effect.life = effect.duration;
+  }
+
   /** @param {number} deltaTime elapsed seconds */
   update(deltaTime) {
     for (let index = 0; index < this.items.length; index++) {
@@ -5015,6 +5048,7 @@ class EffectPool {
       else if (effect.type === 'slash') this.drawSlash(context, effect);
       else if (effect.type === 'slam') this.drawSlam(context, effect);
       else if (effect.type === 'smite') this.drawSmite(context, effect);
+      else if (effect.type === 'phase') this.drawPhase(context, effect);
       else this.drawHealing(context, effect);
     }
     context.restore();
@@ -5116,6 +5150,31 @@ class EffectPool {
     context.lineWidth = this.config.slashCoreWidth;
     context.beginPath();
     context.arc(effect.x, effect.y, radius, startAngle + 0.05, endAngle - 0.05);
+    context.stroke();
+  }
+
+  /**
+   * Draw a ghost phase ring: an expanding translucent circle with a
+   * cel-shaded dark outline and bright core.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawPhase(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const radius = this.config.phaseRadius * (0.3 + progress * 0.7);
+
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    context.lineWidth = this.config.phaseWidth + 2;
+    context.stroke();
+    // Main colored ring
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.phaseWidth;
+    context.stroke();
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = 1;
     context.stroke();
   }
 
@@ -6289,6 +6348,8 @@ const STAT_LABELS = {
   lifestealPerShot: 'HP per hit',
   lifestealPerHit: 'HP per hit',
   stun: 'Stun duration',
+  phaseInterval: 'Phase interval',
+  phaseDuration: 'Phase duration',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -6309,6 +6370,8 @@ const STAT_UNITS = {
   lifestealPerShot: ' HP/hit',
   lifestealPerHit: ' HP/hit',
   stun: ' s',
+  phaseInterval: ' s',
+  phaseDuration: ' s',
   dodge: '%',
   criticalChance: '%',
   chainLightningLevel: ' levels',
@@ -6499,6 +6562,12 @@ function getRunStatSections({
       }
       if (typeof definition.lifestealPerShot === 'number') {
         rows.push(statRow('HP per hit', definition.lifestealPerShot, 'lifestealPerShot', 'secondary:lifestealPerShot'));
+      }
+      if (typeof definition.phaseInterval === 'number') {
+        rows.push(statRow('Phase interval', definition.phaseInterval, 'phaseInterval', 'secondary:phaseInterval'));
+      }
+      if (typeof definition.phaseDuration === 'number') {
+        rows.push(statRow('Phase duration', definition.phaseDuration, 'phaseDuration', 'secondary:phaseDuration'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });
@@ -6922,8 +6991,10 @@ function drawLongbow(context, look, colors, radius) {
 }
 
 /**
- * Draw a generic top-down blade pointing along +x, origin at the hand.
- * Used as the fallback look and as the base for future melee weapon shapes.
+ * Draw a top-down pointed blade pointing along +x, origin at the hand.
+ * Tapered cel-shaded blade with a sharp tip, hard-edged highlight,
+ * crossguard, and grip. Used as the fallback look and as the base for
+ * future melee weapon shapes.
  * @param {CanvasRenderingContext2D} context
  * @param {object} look
  * @param {object} colors
@@ -6932,24 +7003,51 @@ function drawLongbow(context, look, colors, radius) {
  */
 function drawBlade(context, look, colors, radius) {
   const r = radius;
+  const blade = look.color || colors.swordColor;
+  const accent = look.accentColor || colors.accentColor;
+  const outline = '#14100c';
+  const length = r * 1.35;
+  const halfWidth = Math.max(2.5, r * 0.14);
 
-  // Blade
-  context.strokeStyle = look.color || colors.swordColor;
-  context.lineWidth = 4;
+  // Grip behind the hand.
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(3, r * 0.14);
   context.beginPath();
-  context.moveTo(0, 0);
-  context.lineTo(r * 1.1, 0);
+  context.moveTo(-r * 0.25, 0);
+  context.lineTo(r * 0.12, 0);
   context.stroke();
 
-  // Crossguard
-  context.strokeStyle = look.accentColor || colors.accentColor;
-  context.lineWidth = 3;
+  // Blade: tapered polygon ending in a sharp point.
+  context.fillStyle = blade;
+  context.strokeStyle = outline;
+  context.lineWidth = 1.5;
   context.beginPath();
-  context.moveTo(r * 0.15, -r * 0.18);
-  context.lineTo(r * 0.15, r * 0.18);
+  context.moveTo(r * 0.1, -halfWidth);
+  context.lineTo(length * 0.72, -halfWidth * 0.85);
+  context.lineTo(length, 0);
+  context.lineTo(length * 0.72, halfWidth * 0.85);
+  context.lineTo(r * 0.1, halfWidth);
+  context.closePath();
+  context.fill();
   context.stroke();
 
-  return r * 1.1;
+  // Hard-edged highlight along the upper half (cel-shaded two-tone).
+  context.strokeStyle = look.highlightColor || '#ffffff';
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(r * 0.2, -halfWidth * 0.45);
+  context.lineTo(length * 0.7, -halfWidth * 0.4);
+  context.stroke();
+
+  // Crossguard.
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(3, r * 0.16);
+  context.beginPath();
+  context.moveTo(r * 0.12, -r * 0.24);
+  context.lineTo(r * 0.12, r * 0.24);
+  context.stroke();
+
+  return length;
 }
 
 /**
@@ -7547,6 +7645,12 @@ class SecondaryWeaponManager {
     this.wolfY = 0;
     this.wolfFacingX = 1;
     this.wolfFacingY = 0;
+    // Sticky target: the wolf keeps chasing this enemy until it dies.
+    this.wolfTarget = null;
+    // Horizontal flip sign for upright rendering (never rotates).
+    this.wolfFlip = 1;
+    // Ghost phase timer: grants brief invulnerability while hunting.
+    this.phaseTimer = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
     const maxProjectiles = Math.max(1, twinShot.maxProjectiles || 1);
@@ -7710,6 +7814,8 @@ class SecondaryWeaponManager {
     this.auraTimer = 0;
     this.cooldown = 0;
     this.wolfActive = false;
+    this.wolfTarget = null;
+    this.phaseTimer = 0;
     for (let index = 0; index < this.projectiles.length; index++) {
       this.projectiles[index].active = false;
     }
@@ -7859,8 +7965,10 @@ class SecondaryWeaponManager {
   }
 
   /**
-   * Spirit Wolf: a spectral wolf follows the knight, chases the nearest enemy
-   * within range, and bites it whenever the bite cooldown is ready.
+   * Spirit Wolf: a spectral wolf follows the knight, chases its locked
+   * target (kept until that enemy dies), and bites whenever the bite
+   * cooldown is ready. While hunting, it periodically phases and grants
+   * the knight brief invulnerability.
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
@@ -7875,7 +7983,27 @@ class SecondaryWeaponManager {
     }
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
 
-    const target = this.findNearestEnemy(player, enemies, definition.range);
+    // Sticky target: never switch prey while the locked enemy is alive.
+    let target = this.wolfTarget;
+    if (!target || !target.active) {
+      target = this.findNearestEnemy(player, enemies, definition.range);
+      this.wolfTarget = target;
+    }
+
+    // Ghost phase: once the interval elapses, phase on the next hunt and
+    // grant the knight brief invulnerability (waits for prey if none).
+    const phaseInterval = definition.phaseInterval || 0;
+    if (phaseInterval > 0) {
+      this.phaseTimer += deltaTime;
+      if (this.phaseTimer >= phaseInterval && target) {
+        this.phaseTimer = 0;
+        player.invulnerability = Math.max(player.invulnerability || 0, definition.phaseDuration || 0);
+        if (effects && typeof effects.spawnPhase === 'function') {
+          effects.spawnPhase(player.x, player.y, definition.color);
+        }
+      }
+    }
+
     let goalX;
     let goalY;
     if (target) {
@@ -7905,6 +8033,9 @@ class SecondaryWeaponManager {
       this.wolfY += (dy / distance) * step;
       this.wolfFacingX = dx / distance;
       this.wolfFacingY = dy / distance;
+      // Update the horizontal flip only on significant sideways movement,
+      // so vertical chases don't flicker the sprite.
+      if (Math.abs(this.wolfFacingX) > 0.2) this.wolfFlip = this.wolfFacingX < 0 ? -1 : 1;
     }
 
     if (!target || this.cooldown > 0) return;
@@ -8327,8 +8458,10 @@ class SecondaryWeaponManager {
   }
 
   /**
-   * Draw the spectral wolf in local space facing +x: flat cel-shaded base
-   * tone, one hard-edged shadow tone, dark outline, and sine-gait legs.
+   * Draw the spectral wolf upright in local space facing +x, mirrored
+   * horizontally based on movement direction (never rotated, so it stays
+   * upright like the other sprites). Flat cel-shaded base tone, one
+   * hard-edged shadow tone, dark outline, and sine-gait legs.
    * All sizes and colors come from the weapon definition's visual block.
    * @param {CanvasRenderingContext2D} context
    */
@@ -8350,7 +8483,7 @@ class SecondaryWeaponManager {
 
     context.save();
     context.translate(this.wolfX, this.wolfY);
-    context.rotate(Math.atan2(this.wolfFacingY, this.wolfFacingX));
+    context.scale(this.wolfFlip, 1);
     context.globalAlpha = visual.alpha ?? 0.85;
     context.lineJoin = 'round';
     context.lineCap = 'round';
@@ -12553,6 +12686,8 @@ const SECONDARY_WEAPON_STAT_KEYS = [
   'projectileCount',
   'pierce',
   'lifestealPerShot',
+  'phaseInterval',
+  'phaseDuration',
 ];
 
 /** @param {object} definition @returns {{key: string, value: number}[]} displayable stats */

@@ -13,6 +13,8 @@ const SECONDARY_WEAPON_STAT_KEYS = [
   'projectileCount',
   'pierce',
   'lifestealPerShot',
+  'phaseInterval',
+  'phaseDuration',
 ];
 
 /** @param {object} definition @returns {{key: string, value: number}[]} displayable stats */

@@ -290,7 +290,10 @@
     "smiteHeight": 140,
     "smiteWidth": 4,
     "smiteCoreWidth": 1.5,
-    "smiteImpactRadius": 26
+    "smiteImpactRadius": 26,
+    "phaseDuration": 0.6,
+    "phaseRadius": 44,
+    "phaseWidth": 3
   },
   "scoring": {
     "killPoints": 10,

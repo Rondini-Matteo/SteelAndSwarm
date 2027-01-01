@@ -33,11 +33,15 @@ const DEFAULT_CONFIG = {
   smiteWidth: 4,
   smiteCoreWidth: 1.5,
   smiteImpactRadius: 26,
+  phaseDuration: 0.6,
+  phaseRadius: 44,
+  phaseWidth: 3,
 };
 
 /**
  * Fixed-size pool for chain-lightning arcs, critical markers, healing hearts,
- * dodge markers, melee slash arcs, ground-slam rings, and holy smite bolts.
+ * dodge markers, melee slash arcs, ground-slam rings, holy smite bolts,
+ * and ghost phase rings.
  * Effect points are preallocated and reused so spawning and rendering do not
  * allocate new effect objects.
  */
@@ -233,6 +237,25 @@ export class EffectPool {
     }
   }
 
+  /**
+   * Spawn a ghost phase ring expanding around the player, marking the
+   * Spirit Wolf's brief invulnerability grant.
+   * @param {number} x player x
+   * @param {number} y player y
+   * @param {string} [color] ring color
+   */
+  spawnPhase(x, y, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'phase';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.color = color || this.config.color;
+    effect.duration = this.config.phaseDuration;
+    effect.life = effect.duration;
+  }
+
   /** @param {number} deltaTime elapsed seconds */
   update(deltaTime) {
     for (let index = 0; index < this.items.length; index++) {
@@ -259,6 +282,7 @@ export class EffectPool {
       else if (effect.type === 'slash') this.drawSlash(context, effect);
       else if (effect.type === 'slam') this.drawSlam(context, effect);
       else if (effect.type === 'smite') this.drawSmite(context, effect);
+      else if (effect.type === 'phase') this.drawPhase(context, effect);
       else this.drawHealing(context, effect);
     }
     context.restore();
@@ -360,6 +384,31 @@ export class EffectPool {
     context.lineWidth = this.config.slashCoreWidth;
     context.beginPath();
     context.arc(effect.x, effect.y, radius, startAngle + 0.05, endAngle - 0.05);
+    context.stroke();
+  }
+
+  /**
+   * Draw a ghost phase ring: an expanding translucent circle with a
+   * cel-shaded dark outline and bright core.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawPhase(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+    const radius = this.config.phaseRadius * (0.3 + progress * 0.7);
+
+    context.beginPath();
+    context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    context.lineWidth = this.config.phaseWidth + 2;
+    context.stroke();
+    // Main colored ring
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.phaseWidth;
+    context.stroke();
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = 1;
     context.stroke();
   }
 
