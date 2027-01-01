@@ -56,6 +56,9 @@ export class LevelUpDialog {
     this.buttons = Array.from(document.querySelectorAll('#level-up-choices button'));
     this.choices = [];
     this.onChoose = null;
+    this.rerollButton = document.querySelector('#level-up-reroll');
+    this.onReroll = null;
+    this.rerollsRemaining = 0;
     this.buttonListeners = [];
     this.previewListeners = [];
     this.handleCancel = (event) => event.preventDefault();
@@ -72,6 +75,12 @@ export class LevelUpDialog {
       button.addEventListener('click', listener);
       this.addPreviewListeners(button, index);
     });
+    this.handleReroll = () => {
+      if (this.onReroll && this.rerollButton && !this.rerollButton.disabled) {
+        this.onReroll();
+      }
+    };
+    if (this.rerollButton) this.rerollButton.addEventListener('click', this.handleReroll);
     this.dialog.addEventListener('cancel', this.handleCancel);
   }
 
@@ -125,10 +134,16 @@ export class LevelUpDialog {
    * @param {object[]} [stats.sections] display-ready stat sections
    * @param {(choice: object) => object[]} [stats.getEffects] structured upgrade preview provider
    * @param {(choice: object) => string} [stats.getLevelText] current/next level label provider
+   * @param {object} [reroll] reroll state and callback
+   * @param {number} [reroll.remaining] remaining rerolls in this run
+   * @param {boolean} [reroll.canReroll] whether a different choice is available
+   * @param {() => void} [reroll.onReroll] generate and display new choices
    */
-  show(level, choices, onChoose, fusionComponents = new Set(), stats = null) {
+  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null) {
     this.choices = choices;
     this.onChoose = onChoose;
+    this.onReroll = reroll && typeof reroll.onReroll === 'function' ? reroll.onReroll : null;
+    this.rerollsRemaining = reroll && typeof reroll.remaining === 'number' ? reroll.remaining : 0;
     this.statsSections = stats && Array.isArray(stats.sections) ? stats.sections : [];
     this.getUpgradeEffects = stats && typeof stats.getEffects === 'function'
       ? stats.getEffects
@@ -139,6 +154,18 @@ export class LevelUpDialog {
     this.hoveredIndex = null;
     this.focusedIndex = null;
     this.activeEffects = [];
+    if (this.rerollButton) {
+      const hasReroll = Boolean(this.onReroll);
+      this.rerollButton.hidden = !hasReroll;
+      this.rerollButton.textContent = `RE-ROLL (${this.rerollsRemaining})`;
+      this.rerollButton.disabled = !hasReroll
+        || !(reroll && reroll.canReroll)
+        || this.rerollsRemaining <= 0;
+      this.rerollButton.setAttribute(
+        'aria-label',
+        `Re-roll upgrade choices. ${this.rerollsRemaining} rerolls remaining.`,
+      );
+    }
     if (this.statsContainer) {
       this.statsContainer.hidden = this.statsSections.length === 0;
       this.renderStats();
@@ -197,9 +224,10 @@ export class LevelUpDialog {
     }
     if (this.fusionLegend) this.fusionLegend.hidden = !hasFusionComponent;
 
-    if (this.dialog.open) return;
-    if (typeof this.dialog.showModal === 'function') this.dialog.showModal();
-    else this.dialog.setAttribute('open', '');
+    if (!this.dialog.open) {
+      if (typeof this.dialog.showModal === 'function') this.dialog.showModal();
+      else this.dialog.setAttribute('open', '');
+    }
 
     for (let index = 0; index < this.buttons.length; index++) {
       if (!this.buttons[index].hidden) {
@@ -214,6 +242,7 @@ export class LevelUpDialog {
     this.hoveredIndex = null;
     this.focusedIndex = null;
     this.activeEffects = [];
+    this.onReroll = null;
     if (typeof this.dialog.close === 'function') this.dialog.close();
     else this.dialog.removeAttribute('open');
   }
@@ -228,6 +257,7 @@ export class LevelUpDialog {
       button.removeEventListener(type, listener);
     }
     this.previewListeners = [];
+    if (this.rerollButton) this.rerollButton.removeEventListener('click', this.handleReroll);
     this.dialog.removeEventListener('cancel', this.handleCancel);
     this.close();
   }

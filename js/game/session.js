@@ -147,6 +147,7 @@ export function createSession({
   let bossRewardPending = false;
   let secondaryWeaponPending = false;
   let previousHp = player.hp;
+  let rerollsRemaining = progressionData.rerollsPerRun ?? 0;
 
   const showPendingEvolution = () => {
     if (!pendingEvolution || secondaryEvolutionDialog.isOpen || player.dead) return;
@@ -331,19 +332,42 @@ export function createSession({
       return;
     }
     if (audio) audio.play('levelUp');
-    levelUpDialog.show(progression.level, choices, (choice) => {
-      upgradeSystem.apply(choice);
-      forgeDialog.refreshAvailability();
-      progression.consumeLevelUp();
-      processBossRewards();
-    }, fusion.getFusionComponentIds(), {
-      sections: getStatsSections(),
-      getEffects: (choice) => upgradeSystem.getUpgradePreview(choice),
-      getLevelText: (choice) => {
-        const currentLevel = upgradeSystem.levels[choice.id] || 0;
-        return `Lv ${currentLevel}/${choice.maxLevel} → ${currentLevel + 1}/${choice.maxLevel}`;
-      },
-    });
+
+    const presentChoices = (currentChoices) => {
+      const currentIds = new Set(currentChoices.map((choice) => choice.id));
+      levelUpDialog.show(
+        progression.level,
+        currentChoices,
+        (choice) => {
+          upgradeSystem.apply(choice);
+          forgeDialog.refreshAvailability();
+          progression.consumeLevelUp();
+          processBossRewards();
+        },
+        fusion.getFusionComponentIds(),
+        {
+          sections: getStatsSections(),
+          getEffects: (choice) => upgradeSystem.getUpgradePreview(choice),
+          getLevelText: (choice) => {
+            const currentLevel = upgradeSystem.levels[choice.id] || 0;
+            return `Lv ${currentLevel}/${choice.maxLevel} → ${currentLevel + 1}/${choice.maxLevel}`;
+          },
+        },
+        {
+          remaining: rerollsRemaining,
+          canReroll: rerollsRemaining > 0 && upgradeSystem.hasAlternativeChoices(currentChoices),
+          onReroll: () => {
+            if (rerollsRemaining <= 0 || !upgradeSystem.hasAlternativeChoices(currentChoices)) return;
+            const nextChoices = upgradeSystem.getChoices(currentIds);
+            if (nextChoices.length === 0) return;
+            rerollsRemaining--;
+            presentChoices(nextChoices);
+          },
+        },
+      );
+    };
+
+    presentChoices(choices);
   };
 
   /**

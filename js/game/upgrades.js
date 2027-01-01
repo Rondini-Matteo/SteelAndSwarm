@@ -40,8 +40,8 @@ export class UpgradeSystem {
     this.syncSecondaryUpgrades();
   }
 
-  /** @returns {object[]} unique random upgrade choices */
-  getChoices() {
+  /** @returns {object[]} upgrades that can still be offered in this run */
+  getAvailableUpgrades() {
     const available = [];
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
@@ -49,14 +49,39 @@ export class UpgradeSystem {
       const level = this.levels[definition.id] || 0;
       if (level < definition.maxLevel) available.push(definition);
     }
+    return available;
+  }
 
+  /**
+   * @param {Set<string>|string[]} [excludedIds] IDs to avoid when alternatives exist
+   * @returns {object[]} unique random upgrade choices
+   */
+  getChoices(excludedIds = null) {
+    const available = this.getAvailableUpgrades();
+    const excluded = new Set(excludedIds || []);
+    const preferred = available.filter((definition) => !excluded.has(definition.id));
+    const fallback = available.filter((definition) => excluded.has(definition.id));
     const choices = [];
-    while (choices.length < this.config.choiceCount && available.length > 0) {
-      const index = Math.min(available.length - 1, Math.floor(this.random() * available.length));
-      choices.push(available[index]);
-      available.splice(index, 1);
+
+    const takeRandom = (pool) => {
+      const index = Math.min(pool.length - 1, Math.floor(this.random() * pool.length));
+      choices.push(pool[index]);
+      pool.splice(index, 1);
+    };
+
+    while (choices.length < this.config.choiceCount && preferred.length > 0) {
+      takeRandom(preferred);
+    }
+    while (choices.length < this.config.choiceCount && fallback.length > 0) {
+      takeRandom(fallback);
     }
     return choices;
+  }
+
+  /** @param {object[]} currentChoices @returns {boolean} whether a different choice is available */
+  hasAlternativeChoices(currentChoices) {
+    const currentIds = new Set(currentChoices.map((choice) => choice.id));
+    return this.getAvailableUpgrades().some((definition) => !currentIds.has(definition.id));
   }
 
   /** @param {object} definition */

@@ -1,5 +1,6 @@
 {
   "choiceCount": 3,
+  "rerollsPerRun": 3,
   "xp": {
     "baseToNext": 20,
     "growth": 1.35,
