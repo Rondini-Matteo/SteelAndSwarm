@@ -488,7 +488,7 @@ export function createSession({
       resolveProjectileCollisions(projectiles, enemies, spatialHash, combatContext);
       updateProjectileAuras(projectiles, enemies, spatialHash, deltaTime, combatContext);
       updateProjectileAuraBurn(projectiles, enemies, deltaTime, combatContext);
-      secondaryWeapons.update(deltaTime, player, enemies, Math.random, combatContext);
+      secondaryWeapons.update(deltaTime, player, enemies, Math.random, combatContext, effects);
       effects.update(deltaTime);
 
       const collectedXp = pickups.update(deltaTime, player);

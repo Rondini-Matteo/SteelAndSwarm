@@ -4,6 +4,8 @@ import { drawProjectileShapes } from './projectiles.js';
 
 const AURA_FIELD = 'aura_field';
 const TWIN_SHOT = 'twin_shot';
+const DIVINE_SMITE = 'divine_smite';
+const SPIRIT_WOLF = 'spirit_wolf';
 const CROSS_DIRECTIONS = [
   { x: -1, y: 0 },
   { x: 1, y: 0 },
@@ -15,7 +17,9 @@ const TIME_EPSILON = 1e-9;
 
 /**
  * Run-scoped secondary weapons. Only one weapon can be acquired per run.
- * Aura Field uses timed area damage; Twin Shot uses a fixed projectile pool.
+ * Aura Field uses timed area damage; Twin Shot uses a fixed projectile pool;
+ * Divine Smite strikes the toughest nearby enemy from the sky; Spirit Wolf
+ * roams with the knight and bites nearby enemies.
  * The acquired weapon levels up from 1 to 5 as bosses are defeated during
  * the run; the boss-defeat interval and per-level stat scaling are configured
  * in secondaryWeapons.json (leveling and levelScaling).
@@ -50,6 +54,12 @@ export class SecondaryWeaponManager {
     this.burstFacingY = 1;
     // Visual-only clock for procedural animations (aura wave, burn flicker).
     this.elapsed = 0;
+    // Spirit Wolf roaming state (positional only; reset on acquisition).
+    this.wolfActive = false;
+    this.wolfX = 0;
+    this.wolfY = 0;
+    this.wolfFacingX = 1;
+    this.wolfFacingY = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
     const maxProjectiles = Math.max(1, twinShot.maxProjectiles || 1);
@@ -83,10 +93,10 @@ export class SecondaryWeaponManager {
   /** @returns {object[]} choices for the post-boss dialog */
   getChoices() {
     const choices = [];
-    const types = [AURA_FIELD, TWIN_SHOT];
-    for (let index = 0; index < types.length; index++) {
-      const type = types[index];
-      const definition = this.getDefinition(type);
+    // Data-driven: every weapon defined in secondaryWeapons.json is offered.
+    const definitions = this.config.weapons || this.config;
+    for (const type of Object.keys(definitions)) {
+      const definition = definitions[type];
       if (!definition) continue;
       choices.push({
         id: type,
@@ -196,7 +206,7 @@ export class SecondaryWeaponManager {
 
   /**
    * Acquire a secondary weapon if this run does not already have one.
-   * @param {string} weaponType aura_field or twin_shot
+   * @param {string} weaponType weapon id from secondaryWeapons.json
    * @returns {boolean} whether the weapon was acquired
    */
   acquire(weaponType) {
@@ -212,6 +222,7 @@ export class SecondaryWeaponManager {
     this.reapplyUpgrades(this.upgradeLevels, this.upgradeDefinitions);
     this.auraTimer = 0;
     this.cooldown = 0;
+    this.wolfActive = false;
     for (let index = 0; index < this.projectiles.length; index++) {
       this.projectiles[index].active = false;
     }
@@ -265,8 +276,11 @@ export class SecondaryWeaponManager {
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
+   * @param {() => number} [random] random source
+   * @param {object} [events] hit/heal event callbacks
+   * @param {object} [effects] shared EffectPool for weapon VFX
    */
-  update(deltaTime, player, enemies, random = Math.random, events = null) {
+  update(deltaTime, player, enemies, random = Math.random, events = null, effects = null) {
     if (!this.definition || !enemies || player.dead || deltaTime <= 0) return;
     this.elapsed += deltaTime;
     // Projectile auras are additional effects; the centered field always remains active.
@@ -275,6 +289,158 @@ export class SecondaryWeaponManager {
       this.updateBurn(deltaTime, player, enemies, random, events);
     }
     if (this.activeType === TWIN_SHOT) this.updateTwinShot(deltaTime, player, enemies, random, events);
+    if (this.activeType === DIVINE_SMITE) this.updateDivineSmite(deltaTime, player, enemies, random, events, effects);
+    if (this.activeType === SPIRIT_WOLF) this.updateSpiritWolf(deltaTime, player, enemies, random, events, effects);
+  }
+
+  /**
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   * @param {number} range search radius around the player
+   * @returns {object|null} active enemy with the highest max HP within range
+   */
+  findToughestEnemy(player, enemies, range) {
+    const activeEnemies = enemies.getActiveEnemies();
+    let toughest = null;
+    let toughestDistanceSq = Infinity;
+    for (let index = 0; index < activeEnemies.length; index++) {
+      const enemy = activeEnemies[index];
+      if (!enemy.active) continue;
+      const dx = enemy.x - player.x;
+      const dy = enemy.y - player.y;
+      const distanceSq = dx * dx + dy * dy;
+      const hitRange = range + enemy.radius;
+      if (distanceSq > hitRange * hitRange) continue;
+      if (
+        !toughest
+        || enemy.maxHp > toughest.maxHp
+        || (enemy.maxHp === toughest.maxHp && distanceSq < toughestDistanceSq)
+      ) {
+        toughest = enemy;
+        toughestDistanceSq = distanceSq;
+      }
+    }
+    return toughest;
+  }
+
+  /**
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   * @param {number} range search radius around the player
+   * @returns {object|null} nearest active enemy within range
+   */
+  findNearestEnemy(player, enemies, range) {
+    const activeEnemies = enemies.getActiveEnemies();
+    let nearest = null;
+    let nearestDistanceSq = Infinity;
+    for (let index = 0; index < activeEnemies.length; index++) {
+      const enemy = activeEnemies[index];
+      if (!enemy.active) continue;
+      const dx = enemy.x - player.x;
+      const dy = enemy.y - player.y;
+      const distanceSq = dx * dx + dy * dy;
+      const hitRange = range + enemy.radius;
+      if (distanceSq > hitRange * hitRange) continue;
+      if (distanceSq < nearestDistanceSq) {
+        nearest = enemy;
+        nearestDistanceSq = distanceSq;
+      }
+    }
+    return nearest;
+  }
+
+  /**
+   * Divine Smite: every cooldown seconds, call a holy bolt from the sky onto
+   * the toughest nearby enemy. damageEnemy rolls critical hits through the
+   * shared combat rules, so the bolt can crit like any other source.
+   * @param {number} deltaTime elapsed seconds
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   */
+  updateDivineSmite(deltaTime, player, enemies, random = Math.random, events = null, effects = null) {
+    this.cooldown = Math.max(0, this.cooldown - deltaTime);
+    if (this.cooldown > 0) return;
+    const target = this.findToughestEnemy(player, enemies, this.definition.range);
+    // Keep the cooldown ready so the bolt lands as soon as a target is in range.
+    if (!target) return;
+    this.cooldown = this.definition.cooldown;
+    damageEnemy(target, this.definition.damage, player, enemies, random, events && events.onHit, 'Divine Smite');
+    if (effects && typeof effects.spawnSmite === 'function') {
+      effects.spawnSmite(target.x, target.y, this.definition.color);
+    }
+    if (this.onFire) this.onFire();
+  }
+
+  /**
+   * Spirit Wolf: a spectral wolf follows the knight, chases the nearest enemy
+   * within range, and bites it whenever the bite cooldown is ready.
+   * @param {number} deltaTime elapsed seconds
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   */
+  updateSpiritWolf(deltaTime, player, enemies, random = Math.random, events = null, effects = null) {
+    const definition = this.definition;
+    const visual = definition.visual || {};
+    if (!this.wolfActive) {
+      this.wolfActive = true;
+      this.wolfX = player.x;
+      this.wolfY = player.y;
+    }
+    this.cooldown = Math.max(0, this.cooldown - deltaTime);
+
+    const target = this.findNearestEnemy(player, enemies, definition.range);
+    let goalX;
+    let goalY;
+    if (target) {
+      goalX = target.x;
+      goalY = target.y;
+    } else {
+      // No prey: trot after the knight until within following distance.
+      const followDistance = visual.followDistance || 42;
+      const dx = player.x - this.wolfX;
+      const dy = player.y - this.wolfY;
+      const distance = Math.hypot(dx, dy);
+      if (distance <= followDistance) {
+        goalX = this.wolfX;
+        goalY = this.wolfY;
+      } else {
+        goalX = player.x;
+        goalY = player.y;
+      }
+    }
+
+    const dx = goalX - this.wolfX;
+    const dy = goalY - this.wolfY;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 0.001) {
+      const step = Math.min(distance, definition.speed * deltaTime);
+      this.wolfX += (dx / distance) * step;
+      this.wolfY += (dy / distance) * step;
+      this.wolfFacingX = dx / distance;
+      this.wolfFacingY = dy / distance;
+    }
+
+    if (!target || this.cooldown > 0) return;
+    const biteDistance = visual.bodyWidth / 2 + target.radius + (visual.biteRadiusPadding || 8) * 0.5;
+    const targetDx = target.x - this.wolfX;
+    const targetDy = target.y - this.wolfY;
+    if (targetDx * targetDx + targetDy * targetDy > biteDistance * biteDistance) return;
+
+    this.cooldown = definition.cooldown;
+    damageEnemy(target, definition.damage, player, enemies, random, events && events.onHit, 'Spirit Wolf');
+    if (effects && typeof effects.spawnSlashArc === 'function') {
+      // Pooled cel-shaded bite arc at the impact point, facing the target.
+      const angle = Math.atan2(targetDy, targetDx);
+      effects.spawnSlashArc(
+        target.x,
+        target.y,
+        angle,
+        visual.biteArcWidth || 1.4,
+        target.radius + (visual.biteRadiusPadding || 8),
+        definition.color,
+      );
+    }
+    if (this.onFire) this.onFire();
   }
 
   /**
@@ -666,7 +832,115 @@ export class SecondaryWeaponManager {
     } else if (this.activeType === TWIN_SHOT) {
       // Twin Shot darts share the primary projectile renderer.
       drawProjectileShapes(context, this.projectiles, this.definition.color, this.definition.projectileShape || 'dot');
+    } else if (this.activeType === SPIRIT_WOLF && this.wolfActive) {
+      this.drawSpiritWolf(context);
     }
+
+    context.restore();
+  }
+
+  /**
+   * Draw the spectral wolf in local space facing +x: flat cel-shaded base
+   * tone, one hard-edged shadow tone, dark outline, and sine-gait legs.
+   * All sizes and colors come from the weapon definition's visual block.
+   * @param {CanvasRenderingContext2D} context
+   */
+  drawSpiritWolf(context) {
+    const definition = this.definition;
+    const visual = definition.visual || {};
+    const bodyLength = visual.bodyLength || 34;
+    const bodyWidth = visual.bodyWidth || 18;
+    const headRadius = visual.headRadius || 9;
+    const legLength = visual.legLength || 10;
+    const gaitFrequency = visual.gaitFrequency || 10;
+    const legSwing = (visual.legSwing || 0.5) * legLength;
+    const gaitPhase = this.elapsed * gaitFrequency;
+
+    const base = definition.color || '#bfe6ff';
+    const shadow = definition.shadowColor || '#7fa8cc';
+    const outline = definition.outlineColor || '#14100c';
+    const eye = definition.eyeColor || '#e8f7ff';
+
+    context.save();
+    context.translate(this.wolfX, this.wolfY);
+    context.rotate(Math.atan2(this.wolfFacingY, this.wolfFacingX));
+    context.globalAlpha = visual.alpha ?? 0.85;
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+
+    /** Stroke the current path twice: dark outline pass, then flat color pass. */
+    const outlinedStroke = (width) => {
+      context.strokeStyle = outline;
+      context.lineWidth = width + 2;
+      context.stroke();
+      context.strokeStyle = base;
+      context.lineWidth = width;
+      context.stroke();
+    };
+
+    // Tail, wagging with the gait.
+    context.beginPath();
+    context.moveTo(-bodyLength * 0.45, -2);
+    context.lineTo(-bodyLength * 0.78, -7 + Math.sin(gaitPhase) * 3);
+    outlinedStroke(3);
+
+    // Legs: front and back pairs swing in opposite phase.
+    const legPairs = [
+      { x: bodyLength * 0.25, phase: 0 },
+      { x: -bodyLength * 0.25, phase: Math.PI },
+    ];
+    for (const leg of legPairs) {
+      const offset = Math.sin(gaitPhase + leg.phase) * legSwing;
+      context.beginPath();
+      context.moveTo(leg.x, bodyWidth * 0.2);
+      context.lineTo(leg.x + offset, bodyWidth * 0.2 + legLength);
+      outlinedStroke(3);
+    }
+
+    // Body: flat base ellipse with a hard-edged belly shadow tone.
+    context.fillStyle = base;
+    context.strokeStyle = outline;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.ellipse(0, 0, bodyLength / 2, bodyWidth / 2, 0, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = shadow;
+    context.beginPath();
+    context.ellipse(0, bodyWidth * 0.2, bodyLength * 0.4, bodyWidth * 0.26, 0, 0, Math.PI * 2);
+    context.fill();
+
+    // Head at the front with snout, ears, and a bright eye.
+    const headX = bodyLength * 0.5;
+    const headY = -bodyWidth * 0.15;
+    context.fillStyle = base;
+    context.strokeStyle = outline;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(headX, headY, headRadius, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    // Snout
+    context.beginPath();
+    context.moveTo(headX + headRadius * 0.4, headY - headRadius * 0.35);
+    context.lineTo(headX + headRadius * 1.5, headY + headRadius * 0.1);
+    context.lineTo(headX + headRadius * 0.4, headY + headRadius * 0.45);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    // Ears
+    context.beginPath();
+    context.moveTo(headX - headRadius * 0.5, headY - headRadius * 0.7);
+    context.lineTo(headX - headRadius * 0.2, headY - headRadius * 1.6);
+    context.lineTo(headX + headRadius * 0.25, headY - headRadius * 0.85);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    // Eye
+    context.fillStyle = eye;
+    context.beginPath();
+    context.arc(headX + headRadius * 0.35, headY - headRadius * 0.2, 1.8, 0, Math.PI * 2);
+    context.fill();
 
     context.restore();
   }

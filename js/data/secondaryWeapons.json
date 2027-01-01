@@ -74,6 +74,48 @@
         "cooldown": { "operation": "multiply", "value": 0.92, "min": 0.3 },
         "projectileCount": { "operation": "add", "value": 1, "everyLevels": 2, "max": 4 }
       }
+    },
+    "divine_smite": {
+      "id": "divine_smite",
+      "name": "Divine Smite",
+      "description": "Periodically call a holy bolt from the sky onto the toughest nearby enemy. The bolt can critically hit. Higher levels increase damage and strike speed.",
+      "damage": 30,
+      "cooldown": 2.2,
+      "range": 280,
+      "color": "#ffe9a3",
+      "levelScaling": {
+        "damage": { "operation": "add", "value": 8 },
+        "cooldown": { "operation": "multiply", "value": 0.9, "min": 0.6 }
+      }
+    },
+    "spirit_wolf": {
+      "id": "spirit_wolf",
+      "name": "Spirit Wolf",
+      "description": "A spectral wolf follows the knight, chases nearby enemies, and bites them. Higher levels increase bite damage and attack speed.",
+      "damage": 10,
+      "cooldown": 0.9,
+      "speed": 190,
+      "range": 320,
+      "color": "#bfe6ff",
+      "shadowColor": "#7fa8cc",
+      "outlineColor": "#2a4a66",
+      "eyeColor": "#e8f7ff",
+      "visual": {
+        "bodyLength": 34,
+        "bodyWidth": 18,
+        "headRadius": 9,
+        "legLength": 10,
+        "legSwing": 0.5,
+        "gaitFrequency": 10,
+        "followDistance": 42,
+        "biteArcWidth": 1.4,
+        "biteRadiusPadding": 8,
+        "alpha": 0.85
+      },
+      "levelScaling": {
+        "damage": { "operation": "add", "value": 3 },
+        "cooldown": { "operation": "multiply", "value": 0.9, "min": 0.3 }
+      }
     }
   },
   "evolutions": [

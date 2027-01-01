@@ -28,11 +28,16 @@ const DEFAULT_CONFIG = {
   slamDuration: 0.3,
   slamWidth: 3,
   slamCoreWidth: 1.5,
+  smiteDuration: 0.35,
+  smiteHeight: 140,
+  smiteWidth: 4,
+  smiteCoreWidth: 1.5,
+  smiteImpactRadius: 26,
 };
 
 /**
  * Fixed-size pool for chain-lightning arcs, critical markers, healing hearts,
- * dodge markers, melee slash arcs, and ground-slam rings.
+ * dodge markers, melee slash arcs, ground-slam rings, and holy smite bolts.
  * Effect points are preallocated and reused so spawning and rendering do not
  * allocate new effect objects.
  */
@@ -198,6 +203,36 @@ export class EffectPool {
     effect.life = effect.duration;
   }
 
+  /**
+   * Spawn a holy bolt from the sky striking down at a target point.
+   * The bolt is a jagged vertical arc reusing the pooled segment points,
+   * followed by an expanding impact ring.
+   * @param {number} x impact x
+   * @param {number} y impact y
+   * @param {string} [color] bolt color
+   */
+  spawnSmite(x, y, color) {
+    const effect = this.acquire();
+    effect.active = true;
+    effect.type = 'smite';
+    effect.critical = false;
+    effect.x = x;
+    effect.y = y;
+    effect.color = color || this.config.criticalColor;
+    effect.duration = this.config.smiteDuration;
+    effect.life = effect.duration;
+    const segments = effect.pointsX.length - 1;
+    const topY = y - this.config.smiteHeight;
+    for (let index = 0; index <= segments; index++) {
+      const progress = index / segments;
+      const offset = index === 0 || index === segments
+        ? 0
+        : (this.random() * 2 - 1) * this.config.jitter;
+      effect.pointsX[index] = x + offset;
+      effect.pointsY[index] = topY + (y - topY) * progress;
+    }
+  }
+
   /** @param {number} deltaTime elapsed seconds */
   update(deltaTime) {
     for (let index = 0; index < this.items.length; index++) {
@@ -223,6 +258,7 @@ export class EffectPool {
       else if (effect.type === 'dodge') this.drawDodge(context, effect);
       else if (effect.type === 'slash') this.drawSlash(context, effect);
       else if (effect.type === 'slam') this.drawSlam(context, effect);
+      else if (effect.type === 'smite') this.drawSmite(context, effect);
       else this.drawHealing(context, effect);
     }
     context.restore();
@@ -325,6 +361,43 @@ export class EffectPool {
     context.beginPath();
     context.arc(effect.x, effect.y, radius, startAngle + 0.05, endAngle - 0.05);
     context.stroke();
+  }
+
+  /**
+   * Draw a holy smite bolt: a jagged vertical shaft with a cel-shaded dark
+   * outline and bright core, plus an expanding impact ring at the strike point.
+   * @param {CanvasRenderingContext2D} context @param {object} effect
+   */
+  drawSmite(context, effect) {
+    const progress = 1 - effect.life / effect.duration;
+
+    context.beginPath();
+    context.moveTo(effect.pointsX[0], effect.pointsY[0]);
+    for (let point = 1; point < effect.pointsX.length; point++) {
+      context.lineTo(effect.pointsX[point], effect.pointsY[point]);
+    }
+    // Outer dark stroke for cel outline
+    context.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    context.lineWidth = this.config.smiteWidth + 2;
+    context.stroke();
+    // Main colored shaft
+    context.strokeStyle = effect.color;
+    context.lineWidth = this.config.smiteWidth;
+    context.stroke();
+    // Bright core stroke
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = this.config.smiteCoreWidth;
+    context.stroke();
+
+    // Impact ring expanding from the strike point.
+    const radius = this.config.smiteImpactRadius * progress;
+    if (radius > 0) {
+      context.strokeStyle = effect.color;
+      context.lineWidth = this.config.smiteWidth - 1;
+      context.beginPath();
+      context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
+      context.stroke();
+    }
   }
 
   /**

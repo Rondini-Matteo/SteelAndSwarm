@@ -285,7 +285,12 @@
     "slashCoreWidth": 1.5,
     "slamDuration": 0.3,
     "slamWidth": 3,
-    "slamCoreWidth": 1.5
+    "slamCoreWidth": 1.5,
+    "smiteDuration": 0.35,
+    "smiteHeight": 140,
+    "smiteWidth": 4,
+    "smiteCoreWidth": 1.5,
+    "smiteImpactRadius": 26
   },
   "scoring": {
     "killPoints": 10,

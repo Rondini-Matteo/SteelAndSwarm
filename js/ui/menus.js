@@ -8,6 +8,8 @@ const SECONDARY_WEAPON_STAT_KEYS = [
   'cooldown',
   'tickRate',
   'radius',
+  'range',
+  'speed',
   'projectileCount',
   'pierce',
   'lifestealPerShot',

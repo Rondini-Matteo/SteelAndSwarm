@@ -257,7 +257,7 @@ function drawWeaponLook(context, look) {
   context.shadowBlur = 0;
 }
 
-/** Draw a secondary weapon symbol (aura field rings or twin bolts). */
+/** Draw a secondary weapon symbol (aura rings, twin bolts, holy bolt, wolf). */
 function drawSecondaryWeapon(context, id, definition) {
   const color = definition.color || '#7fc8f8';
   if (id === 'aura_field') {
@@ -275,6 +275,50 @@ function drawSecondaryWeapon(context, id, definition) {
     context.arc(24, 24, 6, 0, Math.PI * 2);
     context.fill();
     context.globalAlpha = 1;
+    return;
+  }
+  if (id === 'divine_smite') {
+    // Holy bolt descending onto a star-marked impact point.
+    context.fillStyle = color;
+    boltPath(context, 24, 17, 0.7);
+    context.fill();
+    starPath(context, 24, 40, 6, 2.5);
+    context.fill();
+    return;
+  }
+  if (id === 'spirit_wolf') {
+    // Spectral wolf head: pointed ears, snout, bright eyes.
+    const c = palette();
+    context.fillStyle = color;
+    context.strokeStyle = c.outline;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(24, 26, 11, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(15, 19);
+    context.lineTo(17, 7);
+    context.lineTo(23, 16);
+    context.closePath();
+    context.moveTo(33, 19);
+    context.lineTo(31, 7);
+    context.lineTo(25, 16);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(18, 32);
+    context.lineTo(30, 32);
+    context.lineTo(24, 42);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.fillStyle = '#ffffff';
+    context.beginPath();
+    context.arc(20, 24, 1.8, 0, Math.PI * 2);
+    context.arc(28, 24, 1.8, 0, Math.PI * 2);
+    context.fill();
     return;
   }
   // Default: parallel bolts (Twin Shot).

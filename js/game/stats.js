@@ -225,12 +225,26 @@ export function getRunStatSections({
         );
       }
     } else {
-      rows.push(
-        statRow('Attack cooldown', definition.cooldown, 'cooldown', 'secondary:cooldown'),
-        statRow('Piercing', definition.pierce || 0, 'pierce', 'secondary:pierce'),
-        statRow('Projectiles', definition.projectileCount || 1, 'projectileCount', 'secondary:projectileCount'),
-        statRow('HP per hit', definition.lifestealPerShot || 0, 'lifestealPerShot', 'secondary:lifestealPerShot'),
-      );
+      // Definition-driven rows: each secondary shows only the stats it has,
+      // so projectile-only fields never appear for melee/caster secondaries.
+      if (typeof definition.cooldown === 'number') {
+        rows.push(statRow('Attack cooldown', definition.cooldown, 'cooldown', 'secondary:cooldown'));
+      }
+      if (typeof definition.range === 'number') {
+        rows.push(statRow('Range', definition.range, 'range', 'secondary:range'));
+      }
+      if (typeof definition.speed === 'number') {
+        rows.push(statRow('Move speed', definition.speed, 'speed', 'secondary:speed'));
+      }
+      if (typeof definition.pierce === 'number') {
+        rows.push(statRow('Piercing', definition.pierce, 'pierce', 'secondary:pierce'));
+      }
+      if (typeof definition.projectileCount === 'number') {
+        rows.push(statRow('Projectiles', definition.projectileCount, 'projectileCount', 'secondary:projectileCount'));
+      }
+      if (typeof definition.lifestealPerShot === 'number') {
+        rows.push(statRow('HP per hit', definition.lifestealPerShot, 'lifestealPerShot', 'secondary:lifestealPerShot'));
+      }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });
   }
