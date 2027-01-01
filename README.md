@@ -26,8 +26,8 @@ The level-up choices in `js/data/progression.json` also include:
 
 - **War Chest**: multiplies the current run's score by 1.25 per level. The
   multiplier affects both the HUD score and the death coin conversion.
-- **Piercing Bolts**: adds one additional enemy hit per projectile per level.
-  A projectile tracks enemies already hit, so it cannot damage the same enemy
+- **Armor Piercing**: adds one additional enemy hit per attack per level.
+  Attacks track enemies already hit, so they cannot damage the same enemy
   repeatedly; each new hit consumes one pierce point.
 - **Field Dressing**: enables passive healing. At level 1 it restores 1 HP every
   10 seconds; each additional level shortens the interval. Timing and healing
@@ -56,7 +56,7 @@ Dodge and critical chance are visible in the run statistics dialog.
 ## Fusion and Forge
 
 - **Crossbow + Quick Draw** evolves into the triple-shot Sunfire Crossbow.
-- **Longbow + Piercing Bolts** evolves into the Impaler Longbow, with 48 base
+- **Longbow + Armor Piercing** evolves into the Impaler Longbow, with 48 base
   damage and 5 base pierce. Other owned weapon upgrades are reapplied after the
   evolution, and the consumed component cannot be recovered.
 

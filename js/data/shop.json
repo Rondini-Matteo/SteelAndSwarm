@@ -69,8 +69,8 @@
       "id": "starting_damage",
       "type": "starting_upgrade",
       "upgradeId": "damage",
-      "name": "Starting Sharper Bolts",
-      "description": "Begin every run with one Sharper Bolts upgrade.",
+      "name": "Starting Battle Fury",
+      "description": "Begin every run with one Battle Fury upgrade.",
       "price": 35,
       "maxLevel": 1
     },

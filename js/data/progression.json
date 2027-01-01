@@ -25,7 +25,7 @@
   "upgrades": [
     {
       "id": "damage",
-      "name": "Sharper Bolts",
+      "name": "Battle Fury",
       "description": "Deal 20% more damage.",
       "target": "weapon",
       "stat": "damage",
@@ -87,8 +87,8 @@
     },
     {
       "id": "piercing",
-      "name": "Piercing Bolts",
-      "description": "Projectiles pierce 1 additional enemy.",
+      "name": "Armor Piercing",
+      "description": "Attacks pierce 1 additional enemy.",
       "target": "weapon",
       "stat": "pierce",
       "operation": "add",

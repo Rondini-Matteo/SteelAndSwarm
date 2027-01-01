@@ -323,27 +323,51 @@ function drawUpgradeIcon(context, id) {
 
   switch (id) {
     case 'damage': {
-      // Upward arrow: sharper bolts.
-      context.fillStyle = c.steel;
+      // Whetstone and blade: generic weapon damage, not projectile-specific.
+      context.fillStyle = c.brown;
       context.strokeStyle = c.outline;
       context.lineWidth = 1.5;
-      context.fillRect(21, 20, 6, 20);
-      context.strokeRect(21, 20, 6, 20);
-      context.fillStyle = c.gold;
       context.beginPath();
-      context.moveTo(24, 5);
-      context.lineTo(33, 21);
-      context.lineTo(15, 21);
+      context.moveTo(7, 31);
+      context.lineTo(32, 38);
+      context.lineTo(41, 29);
+      context.lineTo(16, 22);
       context.closePath();
       context.fill();
       context.stroke();
-      context.strokeStyle = c.parchment;
-      context.lineWidth = 2;
+      context.fillStyle = c.brownDark;
       context.beginPath();
-      context.moveTo(17, 34);
-      context.lineTo(21, 38);
-      context.moveTo(31, 34);
-      context.lineTo(27, 38);
+      context.moveTo(16, 22);
+      context.lineTo(41, 29);
+      context.lineTo(38, 33);
+      context.lineTo(14, 26);
+      context.closePath();
+      context.fill();
+
+      context.fillStyle = c.steel;
+      context.strokeStyle = c.outline;
+      context.beginPath();
+      context.moveTo(11, 23);
+      context.lineTo(32, 5);
+      context.lineTo(38, 9);
+      context.lineTo(18, 27);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = c.steelDark;
+      context.beginPath();
+      context.moveTo(18, 27);
+      context.lineTo(38, 9);
+      context.lineTo(35, 14);
+      context.lineTo(20, 29);
+      context.closePath();
+      context.fill();
+
+      starPath(context, 36, 9, 7, 2.5);
+      context.fillStyle = c.gold;
+      context.fill();
+      context.strokeStyle = c.goldDark;
+      context.lineWidth = 1;
       context.stroke();
       break;
     }
@@ -420,28 +444,38 @@ function drawUpgradeIcon(context, id) {
       break;
     }
     case 'piercing': {
-      // Horizontal arrow crossing a barrier.
-      context.strokeStyle = c.steelDark;
-      context.lineWidth = 2.5;
-      context.setLineDash([4, 3]);
-      context.beginPath();
-      context.moveTo(28, 8);
-      context.lineTo(28, 40);
+      // Cracked shield with a straight slash: armor piercing without bolts.
+      shieldPath(context, 24, 24, 1);
+      context.fillStyle = c.steelDark;
+      context.fill();
+      context.strokeStyle = c.outline;
+      context.lineWidth = 2;
       context.stroke();
-      context.setLineDash([]);
-      context.strokeStyle = c.steel;
+      shieldPath(context, 24, 24, 0.72);
+      context.fillStyle = c.steel;
+      context.fill();
+      context.strokeStyle = c.steelDark;
+      context.lineWidth = 1;
+      context.stroke();
+
+      context.strokeStyle = c.outline;
+      context.lineWidth = 6;
+      context.beginPath();
+      context.moveTo(10, 38);
+      context.lineTo(38, 10);
+      context.stroke();
+      context.strokeStyle = c.gold;
       context.lineWidth = 3;
       context.beginPath();
-      context.moveTo(6, 24);
-      context.lineTo(36, 24);
+      context.moveTo(10, 38);
+      context.lineTo(38, 10);
       context.stroke();
-      context.fillStyle = c.gold;
+      context.strokeStyle = c.parchment;
+      context.lineWidth = 1;
       context.beginPath();
-      context.moveTo(44, 24);
-      context.lineTo(34, 18);
-      context.lineTo(34, 30);
-      context.closePath();
-      context.fill();
+      context.moveTo(13, 35);
+      context.lineTo(35, 13);
+      context.stroke();
       break;
     }
     case 'field_dressing': {
