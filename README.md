@@ -33,6 +33,11 @@ The level-up choices in `js/data/progression.json` also include:
   10 seconds; each additional level shortens the interval. Timing and healing
   amount are configured by `progression.json` under `healing`.
 
+Late-game XP tuning is data-driven: `progression.json` configures `lateGrowth`
+and `lateGrowthLevel`, while `waves.json` configures `xpMultiplierPerWave` and
+`xpMultiplierStartWave`. The wave multiplier applies to normal enemy kills;
+boss rewards remain unchanged.
+
 ## Options and combat upgrades
 
 The main menu's **Options** dialog can export the persistent save as

@@ -198,8 +198,9 @@ export function createSession({
 
   // Single onKill handler that does everything
   enemies.onKill = (enemy) => {
-    // Spawn XP pickup
-    pickups.spawn(enemy.x, enemy.y, enemy.xpValue);
+    // Normal enemies scale with the wave; boss rewards remain unchanged.
+    const xpMultiplier = enemy.isBoss ? 1 : waves.getNormalEnemyXpMultiplier();
+    pickups.spawn(enemy.x, enemy.y, Math.round(enemy.xpValue * xpMultiplier));
     // Track kills per enemy type for the run recap
     const typeId = enemy.typeId || 'unknown';
     runStats.killsByType[typeId] = (runStats.killsByType[typeId] || 0) + 1;

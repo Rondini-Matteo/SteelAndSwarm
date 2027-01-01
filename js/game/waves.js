@@ -160,6 +160,13 @@ export class WaveManager {
     }
   }
 
+  /** @returns {number} XP multiplier for normal enemies in the current wave */
+  getNormalEnemyXpMultiplier() {
+    const startWave = this.config.xpMultiplierStartWave ?? 1;
+    const multiplier = this.config.xpMultiplierPerWave ?? 1;
+    return Math.pow(multiplier, Math.max(0, this.wave - startWave));
+  }
+
   /** @returns {number} wave progress percentage (0-100) */
   getProgressPercent() {
     if (this.bossActive) return 100;

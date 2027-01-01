@@ -18,12 +18,24 @@ export class Progression {
     let gained = 0;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
-      this.xpToNext = Math.floor(this.xpToNext * this.config.xp.growth);
       this.level++;
+      this.xpToNext = Math.floor(this.xpToNext * this.getGrowthForLevel(this.level));
       this.pendingLevels++;
       gained++;
     }
     return gained;
+  }
+
+  /**
+   * @param {number} level level that has just been reached
+   * @returns {number} growth to apply to the next XP requirement
+   */
+  getGrowthForLevel(level) {
+    const xp = this.config.xp;
+    const useLateGrowth = typeof xp.lateGrowthLevel === 'number'
+      && typeof xp.lateGrowth === 'number'
+      && level >= xp.lateGrowthLevel;
+    return useLateGrowth ? xp.lateGrowth : xp.growth;
   }
 
   /** @returns {boolean} whether a pending level was consumed */

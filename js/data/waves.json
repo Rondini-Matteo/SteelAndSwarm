@@ -8,6 +8,8 @@
   "maxActiveCap": 120,
   "hpMultiplierPerWave": 1.15,
   "speedMultiplierPerWave": 1.03,
+  "xpMultiplierPerWave": 1.08,
+  "xpMultiplierStartWave": 8,
   "spawnCountBase": 1,
   "spawnCountPerWave": 1,
   "maxSpawnCount": 5,

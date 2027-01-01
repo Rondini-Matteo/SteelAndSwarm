@@ -4,6 +4,8 @@
   "xp": {
     "baseToNext": 20,
     "growth": 1.35,
+    "lateGrowth": 1.25,
+    "lateGrowthLevel": 20,
     "maxPickups": 120,
     "radius": 6,
     "magnetRadius": 110,
