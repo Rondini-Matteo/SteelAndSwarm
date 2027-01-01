@@ -399,8 +399,21 @@ export class EnemyPool {
       if (enemy.animPhase >= Math.PI * 2) enemy.animPhase -= Math.PI * 2;
     }
 
-    // Stunned enemies are frozen in place but still deal contact damage.
+    // Stunned enemies shuffle toward the player at a reduced speed (they
+    // are never fully frozen) but cannot attack or shoot; contact damage
+    // still applies.
     if (enemy.stunTimer > 0) {
+      const shuffleFactor = this.config.stunMoveFactor ?? 0.25;
+      const shuffleDx = player.x - enemy.x;
+      const shuffleDy = player.y - enemy.y;
+      const shuffleDistance = Math.hypot(shuffleDx, shuffleDy);
+      if (shuffleDistance > 0.001) {
+        const step = Math.min(enemy.speed * shuffleFactor * deltaTime, shuffleDistance);
+        enemy.x += (shuffleDx / shuffleDistance) * step;
+        enemy.y += (shuffleDy / shuffleDistance) * step;
+        enemy.x = Math.max(bounds.minX, Math.min(bounds.maxX, enemy.x));
+        enemy.y = Math.max(bounds.minY, Math.min(bounds.maxY, enemy.y));
+      }
       const contactDx = player.x - enemy.x;
       const contactDy = player.y - enemy.y;
       const contactRadius = enemy.radius + player.radius;

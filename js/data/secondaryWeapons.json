@@ -78,14 +78,14 @@
     "divine_smite": {
       "id": "divine_smite",
       "name": "Divine Smite",
-      "description": "Periodically call a holy bolt from the sky onto the toughest nearby enemy. The bolt can critically hit. Higher levels increase damage and strike speed.",
+      "description": "Periodically call holy bolts from the sky onto the toughest nearby enemies. Bolts can critically hit. Higher levels increase damage and the number of enemies struck.",
       "damage": 30,
       "cooldown": 2.2,
       "range": 280,
+      "targetsByLevel": [1, 2, 5, 8, 10],
       "color": "#ffe9a3",
       "levelScaling": {
-        "damage": { "operation": "add", "value": 8 },
-        "cooldown": { "operation": "multiply", "value": 0.9, "min": 0.6 }
+        "damage": { "operation": "add", "value": 8 }
       }
     },
     "spirit_wolf": {

@@ -90,6 +90,7 @@
       "tank": { "weight": 0.15, "minWave": 3 }
     }
   },
+  "stunMoveFactor": 0.25,
   "chests": {
     "spawnIntervalWaves": [2, 3],
     "maxActive": 3,

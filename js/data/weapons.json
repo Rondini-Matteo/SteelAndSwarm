@@ -82,7 +82,7 @@
       "damage": 25,
       "cooldown": 1.1,
       "radius": 110,
-      "stun": 0.5,
+      "stun": 0.35,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -185,7 +185,7 @@
       "damage": 40,
       "cooldown": 0.9,
       "radius": 154,
-      "stun": 0.75,
+      "stun": 0.5,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -237,7 +237,7 @@
       "upgrade": "quake",
       "result": "judgment",
       "name": "Judgment Fusion",
-      "description": "War Mace + Quake into Judgment: radius +40% and stun +50%."
+      "description": "War Mace + Quake into Judgment: larger radius, higher damage, and a longer stun."
     }
   ]
 }

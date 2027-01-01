@@ -37,6 +37,7 @@ const STAT_LABELS = {
   phaseInterval: 'Phase interval',
   maxCharges: 'Max extra dodges',
   speedFactor: 'Speed factor',
+  targets: 'Targets hit',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -255,6 +256,9 @@ export function getRunStatSections({
       }
       if (typeof definition.maxCharges === 'number') {
         rows.push(statRow('Max extra dodges', definition.maxCharges, 'maxCharges', 'secondary:maxCharges'));
+      }
+      if (typeof definition.targets === 'number') {
+        rows.push(statRow('Targets hit', definition.targets, 'targets', 'secondary:targets'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });

@@ -2343,7 +2343,7 @@ const weaponConfig = {
       "damage": 25,
       "cooldown": 1.1,
       "radius": 110,
-      "stun": 0.5,
+      "stun": 0.35,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -2446,7 +2446,7 @@ const weaponConfig = {
       "damage": 40,
       "cooldown": 0.9,
       "radius": 154,
-      "stun": 0.75,
+      "stun": 0.5,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -2498,7 +2498,7 @@ const weaponConfig = {
       "upgrade": "quake",
       "result": "judgment",
       "name": "Judgment Fusion",
-      "description": "War Mace + Quake into Judgment: radius +40% and stun +50%."
+      "description": "War Mace + Quake into Judgment: larger radius, higher damage, and a longer stun."
     }
   ]
 };
@@ -2604,6 +2604,7 @@ const enemyConfig = {
       }
     }
   },
+  "stunMoveFactor": 0.25,
   "chests": {
     "spawnIntervalWaves": [
       2,
@@ -3095,20 +3096,22 @@ const secondaryWeaponConfig = {
     "divine_smite": {
       "id": "divine_smite",
       "name": "Divine Smite",
-      "description": "Periodically call a holy bolt from the sky onto the toughest nearby enemy. The bolt can critically hit. Higher levels increase damage and strike speed.",
+      "description": "Periodically call holy bolts from the sky onto the toughest nearby enemies. Bolts can critically hit. Higher levels increase damage and the number of enemies struck.",
       "damage": 30,
       "cooldown": 2.2,
       "range": 280,
+      "targetsByLevel": [
+        1,
+        2,
+        5,
+        8,
+        10
+      ],
       "color": "#ffe9a3",
       "levelScaling": {
         "damage": {
           "operation": "add",
           "value": 8
-        },
-        "cooldown": {
-          "operation": "multiply",
-          "value": 0.9,
-          "min": 0.6
         }
       }
     },
@@ -5659,8 +5662,21 @@ class EnemyPool {
       if (enemy.animPhase >= Math.PI * 2) enemy.animPhase -= Math.PI * 2;
     }
 
-    // Stunned enemies are frozen in place but still deal contact damage.
+    // Stunned enemies shuffle toward the player at a reduced speed (they
+    // are never fully frozen) but cannot attack or shoot; contact damage
+    // still applies.
     if (enemy.stunTimer > 0) {
+      const shuffleFactor = this.config.stunMoveFactor ?? 0.25;
+      const shuffleDx = player.x - enemy.x;
+      const shuffleDy = player.y - enemy.y;
+      const shuffleDistance = Math.hypot(shuffleDx, shuffleDy);
+      if (shuffleDistance > 0.001) {
+        const step = Math.min(enemy.speed * shuffleFactor * deltaTime, shuffleDistance);
+        enemy.x += (shuffleDx / shuffleDistance) * step;
+        enemy.y += (shuffleDy / shuffleDistance) * step;
+        enemy.x = Math.max(bounds.minX, Math.min(bounds.maxX, enemy.x));
+        enemy.y = Math.max(bounds.minY, Math.min(bounds.maxY, enemy.y));
+      }
       const contactDx = player.x - enemy.x;
       const contactDy = player.y - enemy.y;
       const contactRadius = enemy.radius + player.radius;
@@ -6360,6 +6376,7 @@ const STAT_LABELS = {
   phaseInterval: 'Phase interval',
   maxCharges: 'Max extra dodges',
   speedFactor: 'Speed factor',
+  targets: 'Targets hit',
   dodge: 'Dodge chance',
   criticalChance: 'Critical hit chance',
   chainLightningLevel: 'Chain Lightning level',
@@ -6578,6 +6595,9 @@ function getRunStatSections({
       }
       if (typeof definition.maxCharges === 'number') {
         rows.push(statRow('Max extra dodges', definition.maxCharges, 'maxCharges', 'secondary:maxCharges'));
+      }
+      if (typeof definition.targets === 'number') {
+        rows.push(statRow('Targets hit', definition.targets, 'targets', 'secondary:targets'));
       }
     }
     sections.push({ id: 'secondaryWeapon', title: `Secondary weapon — ${definition.name}`, rows });
@@ -7771,6 +7791,7 @@ class SecondaryWeaponManager {
     }
     this.definition = { ...baseDefinition };
     delete this.definition.levelScaling;
+    delete this.definition.targetsByLevel;
 
     const levelsGained = this.level - this.startLevel;
     const scaling = baseDefinition.levelScaling || {};
@@ -7783,6 +7804,13 @@ class SecondaryWeaponManager {
         value = calculateUpgradeValue(rule, value);
       }
       this.definition[stat] = value;
+    }
+
+    // Explicit per-level curves (e.g. Divine Smite targets by level).
+    const targetsByLevel = baseDefinition.targetsByLevel;
+    if (Array.isArray(targetsByLevel) && targetsByLevel.length > 0) {
+      const curveIndex = Math.min(targetsByLevel.length - 1, Math.max(0, levelsGained));
+      this.definition.targets = targetsByLevel[curveIndex];
     }
 
     for (let index = 0; index < this.upgradeDefinitions.length; index++) {
@@ -7920,30 +7948,26 @@ class SecondaryWeaponManager {
    * @param {object} player
    * @param {object} enemies EnemyPool
    * @param {number} range search radius around the player
-   * @returns {object|null} active enemy with the highest max HP within range
+   * @param {number} count maximum number of targets to return
+   * @returns {object[]} up to `count` active enemies within range, toughest
+   *   first (highest max HP, nearest breaks ties)
    */
-  findToughestEnemy(player, enemies, range) {
+  findToughestEnemies(player, enemies, range, count) {
     const activeEnemies = enemies.getActiveEnemies();
-    let toughest = null;
-    let toughestDistanceSq = Infinity;
+    const inRange = [];
     for (let index = 0; index < activeEnemies.length; index++) {
       const enemy = activeEnemies[index];
       if (!enemy.active) continue;
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
-      const distanceSq = dx * dx + dy * dy;
       const hitRange = range + enemy.radius;
-      if (distanceSq > hitRange * hitRange) continue;
-      if (
-        !toughest
-        || enemy.maxHp > toughest.maxHp
-        || (enemy.maxHp === toughest.maxHp && distanceSq < toughestDistanceSq)
-      ) {
-        toughest = enemy;
-        toughestDistanceSq = distanceSq;
-      }
+      if (dx * dx + dy * dy > hitRange * hitRange) continue;
+      inRange.push({ enemy, distanceSq: dx * dx + dy * dy });
     }
-    return toughest;
+    inRange.sort((a, b) => (
+      b.enemy.maxHp - a.enemy.maxHp || a.distanceSq - b.distanceSq
+    ));
+    return inRange.slice(0, Math.max(0, count)).map((entry) => entry.enemy);
   }
 
   /**
@@ -7973,9 +7997,10 @@ class SecondaryWeaponManager {
   }
 
   /**
-   * Divine Smite: every cooldown seconds, call a holy bolt from the sky onto
-   * the toughest nearby enemy. damageEnemy rolls critical hits through the
-   * shared combat rules, so the bolt can crit like any other source.
+   * Divine Smite: every cooldown seconds, call holy bolts from the sky onto
+   * the toughest nearby enemies (one bolt per target, up to the level's
+   * target count). damageEnemy rolls critical hits through the shared
+   * combat rules, so bolts can crit like any other source.
    * @param {number} deltaTime elapsed seconds
    * @param {object} player
    * @param {object} enemies EnemyPool
@@ -7983,13 +8008,17 @@ class SecondaryWeaponManager {
   updateDivineSmite(deltaTime, player, enemies, random = Math.random, events = null, effects = null) {
     this.cooldown = Math.max(0, this.cooldown - deltaTime);
     if (this.cooldown > 0) return;
-    const target = this.findToughestEnemy(player, enemies, this.definition.range);
-    // Keep the cooldown ready so the bolt lands as soon as a target is in range.
-    if (!target) return;
+    const count = Math.max(1, Math.floor(this.definition.targets || 1));
+    const targets = this.findToughestEnemies(player, enemies, this.definition.range, count);
+    // Keep the cooldown ready so the bolts land as soon as targets are in range.
+    if (targets.length === 0) return;
     this.cooldown = this.definition.cooldown;
-    damageEnemy(target, this.definition.damage, player, enemies, random, events && events.onHit, 'Divine Smite');
-    if (effects && typeof effects.spawnSmite === 'function') {
-      effects.spawnSmite(target.x, target.y, this.definition.color);
+    for (let index = 0; index < targets.length; index++) {
+      const target = targets[index];
+      damageEnemy(target, this.definition.damage, player, enemies, random, events && events.onHit, 'Divine Smite');
+      if (effects && typeof effects.spawnSmite === 'function') {
+        effects.spawnSmite(target.x, target.y, this.definition.color);
+      }
     }
     if (this.onFire) this.onFire();
   }
