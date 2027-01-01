@@ -1,6 +1,53 @@
 import { formatHpValue } from '../game/stats.js';
 
 /**
+ * Draw a cel-shaded HUD bar with background, fill, border, and highlight.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {number} percent 0-1 fill ratio
+ * @param {object} hud HUD config from game.json
+ * @param {string} fillColor main fill color
+ * @param {string} highlightColor top highlight color
+ */
+function drawBar(context, x, y, width, height, percent, hud, fillColor, highlightColor) {
+  const clamped = Math.max(0, Math.min(1, percent));
+  // Background.
+  context.fillStyle = hud.barBackgroundColor;
+  context.fillRect(x, y, width, height);
+  // Fill.
+  if (clamped > 0) {
+    context.fillStyle = fillColor;
+    context.fillRect(x, y, width * clamped, height);
+    // Hard-edged top highlight (cel-shading: flat two-tone, no gradients).
+    context.fillStyle = highlightColor;
+    context.fillRect(x, y, width * clamped, Math.max(2, height * 0.3));
+  }
+  // Border.
+  context.strokeStyle = hud.barBorderColor;
+  context.lineWidth = 1;
+  context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+}
+
+/**
+ * Draw centered text with a hard shadow for readability over any background.
+ * @param {CanvasRenderingContext2D} context
+ * @param {string} text
+ * @param {number} x
+ * @param {number} y
+ * @param {string} color
+ * @param {string} shadowColor
+ */
+function drawShadowText(context, text, x, y, color, shadowColor) {
+  context.fillStyle = shadowColor;
+  context.fillText(text, x + 1, y + 1);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
  * @param {CanvasRenderingContext2D} context
  * @param {object} player
  * @param {object} enemies
@@ -15,84 +62,72 @@ import { formatHpValue } from '../game/stats.js';
 export function drawHud(context, player, enemies, weapon, progression, waves, config, score = 0, coins = 0, secondaryWeapons = null) {
   const hud = config.hud;
   const padding = hud.padding;
+  const W = config.logicalWidth;
+
   context.save();
+
+  // HUD background strip with a bottom border.
   context.fillStyle = hud.backgroundColor;
-  context.fillRect(0, 0, config.logicalWidth, hud.height);
+  context.fillRect(0, 0, W, hud.height);
+  context.fillStyle = hud.backgroundBorderColor;
+  context.fillRect(0, hud.height - 2, W, 2);
+
   context.textBaseline = 'middle';
 
   const barHeight = hud.barHeight;
   const barY = (hud.height - barHeight) / 2;
-  const labelFont = 'bold 14px system-ui, sans-serif';
-  const smallFont = '11px system-ui, sans-serif';
+  const barWidth = hud.barWidth;
+  const labelFont = hud.labelFont;
+  const smallFont = hud.smallFont;
 
-  // HP Bar with label inside
+  // ---- HP Bar ----
   const hpBarX = padding;
-  const hpBarWidth = 150;
-  context.fillStyle = hud.barBackgroundColor;
-  context.fillRect(hpBarX, barY, hpBarWidth, barHeight);
-  context.fillStyle = hud.barColor;
-  context.fillRect(hpBarX, barY, hpBarWidth * (player.hp / player.maxHp), barHeight);
-  
-  // HP label inside bar
+  const hpPercent = player.maxHp > 0 ? player.hp / player.maxHp : 0;
+  drawBar(context, hpBarX, barY, barWidth, barHeight, hpPercent, hud, hud.hpBarColor, hud.hpBarHighlightColor);
+
   const hpLabel = `HP ${formatHpValue(player.hp)}/${formatHpValue(player.maxHp)}`;
   context.font = labelFont;
   context.textAlign = 'center';
-  context.fillStyle = '#000';
-  context.fillText(hpLabel, hpBarX + hpBarWidth / 2, barY + barHeight / 2 + 1);
-  context.fillStyle = hud.textColor;
-  context.fillText(hpLabel, hpBarX + hpBarWidth / 2, barY + barHeight / 2);
+  drawShadowText(context, hpLabel, hpBarX + barWidth / 2, barY + barHeight / 2, hud.textColor, hud.textShadowColor);
 
-  // XP/Level Bar with label inside
-  const xpBarX = hpBarX + hpBarWidth + hud.sectionGap;
-  const xpBarWidth = 150;
-  context.fillStyle = hud.barBackgroundColor;
-  context.fillRect(xpBarX, barY, xpBarWidth, barHeight);
-  const xpPercent = progression.xp / progression.xpToNext;
-  context.fillStyle = '#7fc8f8';
-  context.fillRect(xpBarX, barY, xpBarWidth * xpPercent, barHeight);
-  
-  // XP label inside bar
+  // ---- XP / Level Bar ----
+  const xpBarX = hpBarX + barWidth + hud.sectionGap;
+  const xpPercent = progression.xpToNext > 0 ? progression.xp / progression.xpToNext : 0;
+  drawBar(context, xpBarX, barY, barWidth, barHeight, xpPercent, hud, hud.xpBarColor, hud.xpBarHighlightColor);
+
+  const xpLabel = `Lv ${progression.level} | ${progression.xp}/${progression.xpToNext}`;
   context.font = labelFont;
-  context.fillStyle = '#000';
-  context.fillText(`Lv ${progression.level} | ${progression.xp}/${progression.xpToNext}`, xpBarX + xpBarWidth / 2, barY + barHeight / 2 + 1);
-  context.fillStyle = hud.textColor;
-  context.fillText(`Lv ${progression.level} | ${progression.xp}/${progression.xpToNext}`, xpBarX + xpBarWidth / 2, barY + barHeight / 2);
+  drawShadowText(context, xpLabel, xpBarX + barWidth / 2, barY + barHeight / 2, hud.textColor, hud.textShadowColor);
 
-  // Wave Progress Bar with label inside
-  const waveBarX = xpBarX + xpBarWidth + hud.sectionGap;
-  const waveBarWidth = 150;
-  context.fillStyle = hud.barBackgroundColor;
-  context.fillRect(waveBarX, barY, waveBarWidth, barHeight);
+  // ---- Wave Progress Bar ----
+  const waveBarX = xpBarX + barWidth + hud.sectionGap;
   const wavePercent = waves.getProgressPercent() / 100;
-  context.fillStyle = waves.isBossActive() ? '#ff4444' : '#44ff44';
-  context.fillRect(waveBarX, barY, waveBarWidth * wavePercent, barHeight);
-  
-  // Wave label inside bar
-  context.font = labelFont;
-  context.fillStyle = '#000';
-  if (waves.isBossActive()) {
-    context.fillText(`Wave ${waves.wave} - BOSS!`, waveBarX + waveBarWidth / 2, barY + barHeight / 2 + 1);
-  } else {
-    context.fillText(`Wave ${waves.wave} | ${waves.waveProgress}/${waves.waveProgressTarget}`, waveBarX + waveBarWidth / 2, barY + barHeight / 2 + 1);
-  }
-  context.fillStyle = hud.textColor;
-  if (waves.isBossActive()) {
-    context.fillText(`Wave ${waves.wave} - BOSS!`, waveBarX + waveBarWidth / 2, barY + barHeight / 2);
-  } else {
-    context.fillText(`Wave ${waves.wave} | ${waves.waveProgress}/${waves.waveProgressTarget}`, waveBarX + waveBarWidth / 2, barY + barHeight / 2);
-  }
+  const isBoss = waves.isBossActive();
+  const waveFill = isBoss ? hud.bossWaveBarColor : hud.waveBarColor;
+  const waveHighlight = isBoss ? hud.bossWaveBarHighlightColor : hud.waveBarHighlightColor;
+  drawBar(context, waveBarX, barY, barWidth, barHeight, wavePercent, hud, waveFill, waveHighlight);
 
-  // Right side info (weapon, optional secondary weapon, score, coins)
+  context.font = labelFont;
+  const waveLabel = isBoss
+    ? `Wave ${waves.wave} — BOSS!`
+    : `Wave ${waves.wave} | ${waves.waveProgress}/${waves.waveProgressTarget}`;
+  drawShadowText(context, waveLabel, waveBarX + barWidth / 2, barY + barHeight / 2, hud.textColor, hud.textShadowColor);
+
+  // ---- Right side info (weapon, secondary, score, coins) ----
   context.textAlign = 'right';
   context.font = smallFont;
-  context.fillStyle = hud.textColor;
   const hasSecondaryWeapon = secondaryWeapons && secondaryWeapons.hasActiveWeapon();
-  const rightX = config.logicalWidth - padding;
-  context.fillText(
-    `${weapon.definition.name} | Score ${score} | Coins ${coins}`,
+  const rightX = W - padding;
+  const primaryLine = `${weapon.definition.name}  |  Score ${score}  |  Coins ${coins}`;
+  drawShadowText(
+    context,
+    primaryLine,
     rightX,
-    hasSecondaryWeapon ? hud.height / 2 - 7 : hud.height / 2,
+    hasSecondaryWeapon ? hud.height / 2 - 8 : hud.height / 2,
+    hud.textColor,
+    hud.textShadowColor,
   );
+
   if (hasSecondaryWeapon) {
     const level = typeof secondaryWeapons.getLevel === 'function'
       ? secondaryWeapons.getLevel()
@@ -101,12 +136,17 @@ export function drawHud(context, player, enemies, weapon, progression, waves, co
       ? secondaryWeapons.getMaxLevel()
       : 5;
     const evolved = secondaryWeapons.definition && secondaryWeapons.definition.evolved;
-    context.fillText(
-      `Secondary: ${secondaryWeapons.getActiveWeaponName()}${evolved ? ' · Evolved' : ''} · Lv ${level}/${maxLevel}`,
+    const secondaryLine = `Secondary: ${secondaryWeapons.getActiveWeaponName()}${evolved ? ' · Evolved' : ''} · Lv ${level}/${maxLevel}`;
+    drawShadowText(
+      context,
+      secondaryLine,
       rightX,
-      hud.height / 2 + 9,
+      hud.height / 2 + 10,
+      hud.textColor,
+      hud.textShadowColor,
     );
   }
+
   context.restore();
 }
 
@@ -118,19 +158,21 @@ export function drawHud(context, player, enemies, weapon, progression, waves, co
 export function drawGameOver(context, config, result = null) {
   const width = config.logicalWidth;
   const height = config.logicalHeight;
+  const hud = config.hud;
   context.save();
-  context.fillStyle = 'rgb(0 0 0 / 65%)';
+  context.fillStyle = 'rgb(0 0 0 / 70%)';
   context.fillRect(0, 0, width, height);
-  context.fillStyle = config.hud.textColor;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = '32px Georgia, serif';
-  context.fillText('Defeated', width / 2, height / 2 - 40);
+
+  context.font = 'bold 36px Georgia, serif';
+  drawShadowText(context, 'Defeated', width / 2, height / 2 - 48, '#c94a4a', '#000000');
+
   context.font = '18px system-ui, sans-serif';
   const message = result
-    ? `Score ${result.score} | Coins earned ${result.coinsEarned}`
+    ? `Score ${result.score}  |  Coins earned ${result.coinsEarned}`
     : 'Open the shop or try again.';
-  context.fillText(message, width / 2, height / 2 + 4);
-  context.fillText('Choose Try Again or Open Shop.', width / 2, height / 2 + 36);
+  drawShadowText(context, message, width / 2, height / 2 + 4, hud.textColor, hud.textShadowColor);
+  drawShadowText(context, 'Choose Try Again or Open Shop.', width / 2, height / 2 + 38, hud.textColor, hud.textShadowColor);
   context.restore();
 }

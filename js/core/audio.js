@@ -159,6 +159,9 @@ export class AudioManager {
   /**
    * Play a configured sound effect. Rapid repeats are throttled per sound with
    * the configured minInterval so automatic weapons do not machine-gun audio.
+   * A sound with a "layers" array plays all partials simultaneously, which is
+   * how metallic clinks are built from inharmonic partials. A "noise" object
+   * adds a short filtered noise burst on top, for strike transients.
    * @param {string} name sound key from the audio config
    */
   play(name) {
@@ -173,6 +176,17 @@ export class AudioManager {
     const lastPlayed = this.lastPlayed[name];
     if (minInterval > 0 && lastPlayed !== undefined && now - lastPlayed < minInterval) return;
     this.lastPlayed[name] = now;
+
+    if (definition.noise) {
+      this.scheduleNoise(definition.noise, now, this.sfxVolume);
+    }
+
+    if (Array.isArray(definition.layers) && definition.layers.length > 0) {
+      for (const layer of definition.layers) {
+        this.scheduleTone({ ...definition, ...layer }, now, this.sfxVolume);
+      }
+      return;
+    }
 
     const notes = Array.isArray(definition.notes) && definition.notes.length > 0
       ? definition.notes
@@ -223,6 +237,40 @@ export class AudioManager {
     const stopTime = startTime + duration + 0.05;
     oscillator.stop(stopTime);
     return { oscillator, gain, stopTime };
+  }
+
+  /**
+   * Schedule a short band-pass-filtered noise burst, used for the sharp
+   * transient of metallic strikes. Fully procedural: white noise is generated
+   * per call and shaped by a fast exponential decay envelope.
+   * @param {object} definition noise parameters (duration, volume, filterFrequency, filterQ)
+   * @param {number} startTime audio context time to start at
+   * @param {number} volumeScale volume multiplier (sfx or music volume)
+   */
+  scheduleNoise(definition, startTime, volumeScale = 1) {
+    const context = this.context;
+    const duration = definition.duration || 0.03;
+    const frameCount = Math.max(1, Math.floor(context.sampleRate * duration));
+    const buffer = context.createBuffer(1, frameCount, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i++) data[i] = Math.random() * 2 - 1;
+
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(definition.filterFrequency || 4000, startTime);
+    filter.Q.setValueAtTime(definition.filterQ || 1, startTime);
+    const gain = context.createGain();
+    const volume = Math.max(0.0001, (definition.volume ?? 0.2) * this.masterVolume * volumeScale);
+    gain.gain.setValueAtTime(volume, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(context.destination);
+    source.start(startTime);
+    source.stop(startTime + duration + 0.02);
   }
 
   // ---- Music ----

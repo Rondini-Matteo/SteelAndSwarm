@@ -74,6 +74,10 @@ export class WaveManager {
       xpValue: bossConfig.xpValue || 100,
       color: bossConfig.color || '#8b0000',
       accentColor: bossConfig.accentColor || '#ffd700',
+      outlineColor: bossConfig.outlineColor || '#20242a',
+      shadowColor: bossConfig.shadowColor || '#000000',
+      skin: bossConfig.skin || 'default',
+      animation: bossConfig.animation || null,
       wave: this.wave,
     };
 

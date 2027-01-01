@@ -1,5 +1,6 @@
 import { renderStatsSections } from './stats.js';
 import { renderRunRecap } from './recap.js';
+import { fillIcon } from './icons.js';
 import { formatStatWithUnit, getStatLabel } from '../game/stats.js';
 
 const SECONDARY_WEAPON_STAT_KEYS = [
@@ -165,6 +166,7 @@ export class LevelUpDialog {
         icon.className = 'upgrade-icon icon-placeholder';
         icon.dataset.upgradeIcon = choice.id;
         icon.setAttribute('aria-hidden', 'true');
+        fillIcon(icon);
         const content = document.createElement('span');
         content.className = 'upgrade-choice-content';
         const name = document.createElement('strong');
@@ -288,7 +290,10 @@ export class SecondaryWeaponDialog {
       name.textContent = choice ? choice.name : '';
       description.textContent = choice ? choice.description : '';
       renderSecondaryWeaponStats(statsContainer, stats);
-      if (icon) icon.dataset.weaponIcon = choice ? choice.id : '';
+      if (icon) {
+        icon.dataset.weaponIcon = choice ? choice.id : '';
+        if (choice) fillIcon(icon);
+      }
       button.title = choice ? choice.description : '';
       const statText = stats
         .map(({ key, value }) => `${getStatLabel(key)}: ${formatStatWithUnit(value, key)}`)

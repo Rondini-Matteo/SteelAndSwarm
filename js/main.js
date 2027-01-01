@@ -6,6 +6,8 @@ import { GameOverDialog, MainMenuDialog } from './ui/menus.js';
 import { StartingWeaponDialog } from './ui/startingWeapon.js';
 import { ShopDialog } from './ui/shopUI.js';
 import { OptionsDialog } from './ui/options.js';
+import { createMenuScene } from './ui/menuScene.js';
+import { configureIcons } from './ui/icons.js';
 
 let dataPromise = null;
 let session = null;
@@ -16,6 +18,7 @@ let gameOverDialog = null;
 let mainMenuDialog = null;
 let weaponSelectDialog = null;
 let audio = null;
+let menuScene = null;
 const saveStore = new SaveStore();
 
 /** @param {URL} url @returns {Promise<object>} */
@@ -59,9 +62,25 @@ function showError(error) {
 /** Initialize the shared save, shop, audio, and result UI once. */
 function ensureSharedUI(data) {
   if (shop) return;
+  configureIcons({
+    weapons: data.weapons,
+    progression: data.progression,
+    secondaryWeapons: data.secondaryWeapons,
+    shop: data.shop,
+    colors: data.config.icons,
+  });
   shop = new Shop(data.shop, saveStore, data.weapons);
   audio = new AudioManager(data.config.audio, saveStore.storage);
   weaponSelectDialog = new StartingWeaponDialog();
+  const menuSceneCanvas = document.querySelector('#menu-scene-canvas');
+  if (menuSceneCanvas) {
+    menuScene = createMenuScene(menuSceneCanvas, {
+      config: data.config.menuScene,
+      playerConfig: data.config.player,
+      weaponData: data.weapons,
+      getUnlockedWeapons: () => saveStore.data.unlockedWeapons,
+    });
+  }
   shopDialog = new ShopDialog({
     shop,
     onChange: () => {
@@ -111,7 +130,9 @@ export async function startGame(startingWeapon = null) {
     return null;
   }
 
+  if (menuScene) menuScene.hide();
   if (session) session.destroy();
+  document.body.classList.add('in-run');
   const canvas = document.querySelector('#game-canvas');
   session = createSession({
     config: data.config,
@@ -129,7 +150,11 @@ export async function startGame(startingWeapon = null) {
     optionsDialog,
     weaponSelectDialog,
     canvas,
-    onRunEnd: (result) => gameOverDialog.show(result),
+    onRunEnd: (result) => {
+      document.body.classList.remove('in-run');
+      if (menuScene) menuScene.show();
+      gameOverDialog.show(result);
+    },
   });
   session.engine.start();
   return session;
@@ -139,29 +164,37 @@ export async function startGame(startingWeapon = null) {
 async function showInitialMenu() {
   const data = await loadData();
   ensureSharedUI(data);
+  document.body.classList.remove('in-run');
   mainMenuDialog = new MainMenuDialog({
     onStart: () => {
       requestWeaponSelection(() => {
-        if (mainMenuDialog) mainMenuDialog.show();
+        if (mainMenuDialog) {
+          mainMenuDialog.show();
+          if (menuScene) menuScene.show();
+        }
       });
     },
     onShop: () => shopDialog.show(),
     onOptions: () => optionsDialog.show(),
   });
   mainMenuDialog.show();
+  if (menuScene) menuScene.show();
 }
 
 showInitialMenu().catch(showError);
 
 // Wire up the bottom action bar buttons.
+// A delegated listener gives every button (including keyboard activation and
+// dynamically created dialog buttons) the metallic UI clink.
+document.addEventListener('click', (event) => {
+  if (audio && event.target instanceof Element && event.target.closest('button')) {
+    audio.play('uiClick');
+  }
+});
 const forgeOpenBtn = document.querySelector('#forge-open');
-const shopOpenBtn = document.querySelector('#shop-open');
 const optionsOpenBtn = document.querySelector('#options-open');
 if (forgeOpenBtn) forgeOpenBtn.addEventListener('click', () => {
   if (session && session.forgeDialog) session.forgeDialog.show();
-});
-if (shopOpenBtn) shopOpenBtn.addEventListener('click', () => {
-  if (shopDialog) shopDialog.show();
 });
 if (optionsOpenBtn) optionsOpenBtn.addEventListener('click', () => {
   if (optionsDialog) optionsDialog.show();

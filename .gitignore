@@ -8,3 +8,6 @@ __pycache__/
 
 # Logs
 *.log
+
+# Vibe local config and skills
+.vibe/

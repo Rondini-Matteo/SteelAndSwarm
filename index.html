@@ -13,6 +13,12 @@
     </script>
   </head>
   <body>
+    <canvas
+      id="menu-scene-canvas"
+      width="960"
+      height="540"
+      aria-hidden="true"
+    ></canvas>
     <main class="game-shell">
       <h1>Steel &amp; Swarm</h1>
       <p id="status">Move with WASD / arrows or drag. Collect XP, choose upgrades, press ESC for stats, or F for the Forge.</p>
@@ -25,7 +31,6 @@
       ></canvas>
       <div class="game-actions">
         <button id="forge-open" type="button">Open Forge (F)<span id="forge-indicator" class="forge-indicator" aria-hidden="true" hidden>!</span></button>
-        <button id="shop-open" type="button">Shop</button>
         <button id="options-open" type="button">Options</button>
       </div>
     </main>
@@ -49,6 +54,7 @@
       </div>
     </dialog>
     <dialog id="options-dialog" aria-labelledby="options-title" aria-describedby="options-description">
+      <button id="options-close" type="button" class="dialog-close-x" aria-label="Close options">&times;</button>
       <h2 id="options-title">Options</h2>
       <p id="options-description">Export or import your persistent save as a JSON file.</p>
       <input id="options-import-file" type="file" accept=".json,application/json" hidden />
@@ -64,7 +70,6 @@
       <div class="dialog-actions options-actions">
         <button id="options-import" type="button">Import save</button>
         <button id="options-export" type="button">Export save</button>
-        <button id="options-close" type="button">Close</button>
       </div>
     </dialog>
     <dialog id="level-up-dialog" aria-labelledby="level-up-title" aria-describedby="level-up-description">
@@ -106,28 +111,22 @@
       </div>
     </dialog>
     <dialog id="secondary-evolution-dialog" aria-labelledby="secondary-evolution-title" aria-describedby="secondary-evolution-description">
+      <button id="secondary-evolution-ok" type="button" class="dialog-close-x" aria-label="Close evolution announcement">&times;</button>
       <h2 id="secondary-evolution-title">Secondary weapon evolved!</h2>
       <h3 id="secondary-evolution-name"></h3>
       <p id="secondary-evolution-description"></p>
-      <div class="dialog-actions">
-        <button id="secondary-evolution-ok" type="button">OK</button>
-      </div>
     </dialog>
     <dialog id="forge-dialog" aria-labelledby="forge-title" aria-describedby="forge-description">
+      <button id="forge-close" type="button" class="dialog-close-x" aria-label="Close forge">&times;</button>
       <h2 id="forge-title">Forge</h2>
       <p id="forge-description">Choose a fusion recipe. Fusions are permanent for the current run.</p>
       <div id="forge-recipes" class="forge-recipes"></div>
-      <div class="dialog-actions">
-        <button id="forge-close" type="button">Close</button>
-      </div>
     </dialog>
     <dialog id="run-stats-dialog" aria-labelledby="run-stats-title" aria-describedby="run-stats-description">
+      <button id="run-stats-close" type="button" class="dialog-close-x" aria-label="Close run statistics">&times;</button>
       <h2 id="run-stats-title">Run statistics</h2>
       <p id="run-stats-description">Press ESC to close and resume the run.</p>
       <div id="run-stats-content" class="stats-panel"></div>
-      <div class="dialog-actions">
-        <button id="run-stats-close" type="button">Close</button>
-      </div>
     </dialog>
     <dialog id="game-over-dialog" aria-labelledby="game-over-title" aria-describedby="game-over-result">
       <h2 id="game-over-title">Defeated</h2>
@@ -147,20 +146,20 @@
       </div>
     </dialog>
     <dialog id="shop-dialog" aria-labelledby="shop-title" aria-describedby="shop-status">
+      <button id="shop-close" type="button" class="dialog-close-x" aria-label="Close shop">&times;</button>
       <h2 id="shop-title">Shop</h2>
       <p id="shop-coins" role="status"></p>
       <div id="shop-items"></div>
       <p id="shop-status" role="status"></p>
       <div class="dialog-actions">
         <button id="shop-reset" type="button">Reset data</button>
-        <button id="shop-close" type="button">Close</button>
       </div>
     </dialog>
     <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <button id="reset-cancel" type="button" class="dialog-close-x" aria-label="Cancel reset">&times;</button>
       <h2 id="reset-title">Reset all progress?</h2>
       <p id="reset-description">This permanently deletes coins, weapon unlocks, and permanent upgrades.</p>
       <div class="dialog-actions">
-        <button id="reset-cancel" type="button">Cancel</button>
         <button id="reset-confirm" type="button">Reset data</button>
       </div>
     </dialog>

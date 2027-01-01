@@ -66,12 +66,55 @@ export class PickupPool {
     return collected;
   }
 
-  /** @param {CanvasRenderingContext2D} context */
+  /**
+   * Draw XP pickups as faceted cel-shaded gems (diamonds): lit upper facet,
+   * shadowed lower facet, and a dark outline. Paths are batched per facet so
+   * the cost stays at three draw calls regardless of pickup count.
+   * @param {CanvasRenderingContext2D} context
+   */
   draw(context) {
-    context.fillStyle = this.config.color;
+    const config = this.config;
+    const items = this.items;
+
+    // Lit upper facets, with a minimal glow (batched in a single fill call)
+    if (config.glowBlur > 0) {
+      context.shadowColor = config.glowColor || config.color;
+      context.shadowBlur = config.glowBlur;
+    }
+    context.fillStyle = config.color;
     context.beginPath();
-    for (let index = 0; index < this.items.length; index++) {
-      const pickup = this.items[index];
+    for (let index = 0; index < items.length; index++) {
+      const pickup = items[index];
+      if (!pickup.active) continue;
+      const radius = pickup.radius;
+      context.moveTo(pickup.x, pickup.y - radius);
+      context.lineTo(pickup.x + radius, pickup.y);
+      context.lineTo(pickup.x - radius, pickup.y);
+      context.closePath();
+    }
+    context.fill();
+    context.shadowBlur = 0;
+
+    // Shadowed lower facets
+    context.fillStyle = config.shadowColor || config.color;
+    context.beginPath();
+    for (let index = 0; index < items.length; index++) {
+      const pickup = items[index];
+      if (!pickup.active) continue;
+      const radius = pickup.radius;
+      context.moveTo(pickup.x - radius, pickup.y);
+      context.lineTo(pickup.x + radius, pickup.y);
+      context.lineTo(pickup.x, pickup.y + radius);
+      context.closePath();
+    }
+    context.fill();
+
+    // Dark outlines
+    context.strokeStyle = config.outlineColor || '#20242a';
+    context.lineWidth = 1.5;
+    context.beginPath();
+    for (let index = 0; index < items.length; index++) {
+      const pickup = items[index];
       if (!pickup.active) continue;
       const radius = pickup.radius;
       context.moveTo(pickup.x, pickup.y - radius);
@@ -80,6 +123,6 @@ export class PickupPool {
       context.lineTo(pickup.x - radius, pickup.y);
       context.closePath();
     }
-    context.fill();
+    context.stroke();
   }
 }

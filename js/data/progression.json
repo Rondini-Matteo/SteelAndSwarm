@@ -7,7 +7,11 @@
     "radius": 6,
     "magnetRadius": 110,
     "magnetSpeed": 260,
-    "color": "#7fc8f8"
+    "color": "#7fc8f8",
+    "outlineColor": "#16324a",
+    "shadowColor": "#4a86b8",
+    "glowColor": "#bfe6ff",
+    "glowBlur": 4
   },
   "healing": {
     "interval": 8,

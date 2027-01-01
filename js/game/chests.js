@@ -97,16 +97,17 @@ export class ChestPool {
       context.ellipse(0, radius * 0.75, radius * 0.85, radius * 0.4, 0, 0, Math.PI * 2);
       context.fill();
 
-      // Chest body
+      // Chest body with hard-edged cel shadow and dark outline
       context.fillStyle = this.config.color;
-      context.strokeStyle = this.config.accentColor;
+      context.fillRect(-radius * 0.8, -radius * 0.6, radius * 1.6, radius * 1.2);
+      context.fillStyle = this.config.shadowColor || this.config.color;
+      context.fillRect(-radius * 0.8, radius * 0.25, radius * 1.6, radius * 0.35);
+      context.strokeStyle = this.config.outlineColor || '#20242a';
       context.lineWidth = 2;
-      context.beginPath();
-      context.rect(-radius * 0.8, -radius * 0.6, radius * 1.6, radius * 1.2);
-      context.fill();
-      context.stroke();
+      context.strokeRect(-radius * 0.8, -radius * 0.6, radius * 1.6, radius * 1.2);
 
       // Chest lid line
+      context.strokeStyle = this.config.accentColor;
       context.beginPath();
       context.moveTo(-radius * 0.8, -radius * 0.2);
       context.lineTo(radius * 0.8, -radius * 0.2);

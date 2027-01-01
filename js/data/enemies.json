@@ -7,9 +7,17 @@
       "maxHp": 36,
       "contactDamage": 8,
       "xpValue": 5,
-      "color": "#b65c5c",
-      "accentColor": "#f0b0a0",
-      "ai": "chase"
+      "color": "#7ac74f",
+      "accentColor": "#d5f0b0",
+      "outlineColor": "#1d3312",
+      "shadowColor": "#4a8a2f",
+      "ai": "chase",
+      "skin": "slime",
+      "animation": {
+        "hopHeight": 5,
+        "hopFrequency": 7,
+        "squashAmount": 0.3
+      }
     },
     "tank": {
       "name": "Tank",
@@ -18,9 +26,17 @@
       "maxHp": 180,
       "contactDamage": 18,
       "xpValue": 25,
-      "color": "#5c5cb6",
-      "accentColor": "#a0b0f0",
-      "ai": "chase"
+      "color": "#3e7d3a",
+      "accentColor": "#8fd18f",
+      "outlineColor": "#12240f",
+      "shadowColor": "#2a5527",
+      "ai": "chase",
+      "skin": "slime",
+      "animation": {
+        "hopHeight": 9,
+        "hopFrequency": 3,
+        "squashAmount": 0.4
+      }
     },
     "ranged": {
       "name": "Ranged",
@@ -29,9 +45,17 @@
       "maxHp": 28,
       "contactDamage": 4,
       "xpValue": 10,
-      "color": "#5cb65c",
-      "accentColor": "#b0f0a0",
+      "color": "#e8823c",
+      "accentColor": "#f7c08a",
+      "outlineColor": "#3a1d0a",
+      "shadowColor": "#b35c1f",
       "ai": "ranged",
+      "skin": "slime",
+      "animation": {
+        "hopHeight": 5,
+        "hopFrequency": 7,
+        "squashAmount": 0.3
+      },
       "preferredDistance": 180,
       "attackRange": 320,
       "projectile": {
@@ -41,8 +65,20 @@
         "lifetime": 4,
         "cooldown": 1.6,
         "clearOnDeathChance": 0.4,
-        "color": "#a0f0a0"
+        "color": "#f2a35c",
+        "outlineColor": "#3a1d0a",
+        "highlightColor": "#ffd9a8"
       }
+    }
+  },
+  "skins": {
+    "slime": {
+      "eyeColor": "#ffffff",
+      "pupilColor": "#20242a",
+      "mouthColor": "#2a3a1a",
+      "highlightColor": "rgba(255, 255, 255, 0.35)",
+      "bowColor": "#a87c4f",
+      "bowStringColor": "#e8e4d8"
     }
   },
   "spawning": {
@@ -60,6 +96,8 @@
     "radius": 16,
     "color": "#c9a227",
     "accentColor": "#ffd700",
+    "outlineColor": "#2e2408",
+    "shadowColor": "#8a6d1f",
     "contents": [
       { "type": "heal", "weight": 0.5, "value": 30 },
       { "type": "xp", "weight": 0.5, "percentOfXpToNext": 0.1, "minValue": 10 }

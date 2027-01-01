@@ -1,4 +1,5 @@
 import { formatStatWithUnit, getStatLabel } from '../game/stats.js';
+import { fillIcon } from './icons.js';
 
 const STARTING_WEAPON_STATS = ['damage', 'cooldown', 'pierce', 'projectileCount', 'range'];
 
@@ -106,6 +107,7 @@ export class StartingWeaponDialog {
       icon.className = 'starting-weapon-icon icon-placeholder';
       icon.dataset.weaponIcon = id;
       icon.setAttribute('aria-hidden', 'true');
+      fillIcon(icon);
 
       const content = document.createElement('span');
       content.className = 'starting-weapon-choice-content';

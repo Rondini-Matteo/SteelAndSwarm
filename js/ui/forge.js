@@ -1,3 +1,5 @@
+import { fillIcon } from './icons.js';
+
 /** Native-dialog UI for inspecting and completing every fusion recipe. */
 export class ForgeDialog {
   /** @param {object} fusionSystem */
@@ -51,6 +53,7 @@ export class ForgeDialog {
     icon.dataset[dataKey] = id;
     icon.title = title;
     icon.setAttribute('aria-hidden', 'true');
+    fillIcon(icon);
     return icon;
   }
 

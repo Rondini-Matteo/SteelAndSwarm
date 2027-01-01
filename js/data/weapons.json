@@ -14,7 +14,16 @@
       "maxProjectiles": 64,
       "projectileCount": 1,
       "spread": 0,
-      "color": "#f5f5f5"
+      "color": "#f5f5f5",
+      "projectileShape": "bolt",
+      "look": {
+        "shape": "crossbow",
+        "color": "#d8c9a3",
+        "accentColor": "#6b6b6b",
+        "stringColor": "#e8e4d8",
+        "glowColor": "#ffd166",
+        "glow": 0
+      }
     },
     "longbow": {
       "id": "longbow",
@@ -29,7 +38,16 @@
       "maxProjectiles": 64,
       "projectileCount": 1,
       "spread": 0,
-      "color": "#9fd8ff"
+      "color": "#9fd8ff",
+      "projectileShape": "arrow",
+      "look": {
+        "shape": "longbow",
+        "color": "#a87c4f",
+        "accentColor": "#6b4f2a",
+        "stringColor": "#e8e4d8",
+        "glowColor": "#9fd8ff",
+        "glow": 0
+      }
     },
     "impaler_longbow": {
       "id": "impaler_longbow",
@@ -45,7 +63,16 @@
       "projectileCount": 4,
       "spread": 0,
       "pattern": "cross",
-      "color": "#e3c565"
+      "color": "#e3c565",
+      "projectileShape": "arrow",
+      "look": {
+        "shape": "longbow",
+        "color": "#e3c565",
+        "accentColor": "#8a6d3b",
+        "stringColor": "#fff3c4",
+        "glowColor": "#e3c565",
+        "glow": 0.2
+      }
     },
     "sunfire_crossbow": {
       "id": "sunfire_crossbow",
@@ -60,7 +87,16 @@
       "maxProjectiles": 64,
       "projectileCount": 3,
       "spread": 0.16,
-      "color": "#ffd166"
+      "color": "#ffd166",
+      "projectileShape": "bolt",
+      "look": {
+        "shape": "crossbow",
+        "color": "#ffd166",
+        "accentColor": "#b8860b",
+        "stringColor": "#fff3c4",
+        "glowColor": "#ffd166",
+        "glow": 0.35
+      }
     }
   },
   "fusions": [

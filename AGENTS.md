@@ -133,6 +133,20 @@ Instructions for the coding agent (Vibe Code) for developing **Steel & Swarm**: 
 - Pure functions where possible for balance/stats, so they are testable.
 - JSDoc comment on the exported functions of each module.
 
+### Visual style: cel-shading (M8)
+
+- All characters, enemies, and game elements are drawn procedurally with a
+  cel-shaded look: flat base tones, hard-edged two-tone shadows (crisp edges,
+  no gradients or soft alpha blends), and dark outlines.
+- Tunable colors live in `js/data/*.json` (`outlineColor`, `shadowColor`,
+  `highlightColor`, and the player palette in `game.json`); keep visual
+  values in the data files, not hard-coded in draw logic.
+- Data-driven visual fields: `look` and `projectileShape` in `weapons.json`,
+  `skin` plus per-type `outlineColor`/`shadowColor` in `enemies.json`.
+- Projectile visuals are shared: `drawProjectileShapes` in
+  `js/game/projectiles.js` is used by both primary weapons and secondary
+  weapons (Twin Shot) — do not duplicate projectile drawing code.
+
 ## offline.html Build Process (MANDATORY)
 
 **`offline.html` is a standalone single-file build** that works on `file://` protocol. It MUST be regenerated **after EVERY change** to any JS module or JSON data file.
@@ -194,20 +208,16 @@ script does if it ever needs to be reproduced by hand:
 
 ## Development Milestones
 
-Completed: M1-M5 (movement, combat, in-run progression, fusion, meta-progression)
-and most of M6 (bosses, procedural sound effects, visual effects, menus).
+Completed: M1-M8 (core game, polish, enemy variety, and graphics polish).
 
 1. **M1-M5 - Core game**: done.
-2. **M6 - Polish (in progress)**: bosses, procedural sound effects, visual
-   effects, and menus are done. Remaining: procedural music (Web Audio API,
-   configured in `game.json` under `audio.music`) and two volume sliders
-   (effects + music) in the Options dialog, persisted outside the save schema.
-3. **M7 - Enemy variety**: add tank and ranged enemy types alongside the
-   existing rusher (keep the roster to these three), with mixed wave spawning
-   and pooled enemy projectiles; reconcile the enemy requirements below with
-   the actual roster.
-4. **M8 - Graphics polish**: procedural upgrade of the arena, characters
-   (knight, enemies, bosses), and menu/UI styling. No external assets.
+2. **M6 - Polish**: done. Bosses, procedural sound effects and music, visual
+   effects, menus, and effects/music volume controls are implemented.
+3. **M7 - Enemy variety**: done. Rusher, tank, and ranged enemies include
+   mixed wave spawning, pooled enemy projectiles, and chests.
+4. **M8 - Graphics polish**: done. Character and slime sprites, weapon looks,
+   movement animations, the animated menu scene, arena graphics, and the
+   menu/UI/HUD restyle are implemented. No external assets.
 5. **M9 - Worlds**: 4 unlockable worlds, each 15 waves with a strong final
    boss at wave 15; the next world unlocks on defeating that world's boss.
    The first clear should be a challenging but fair difficulty curve. After

@@ -1,6 +1,9 @@
 import { roundToTwoDecimals } from './stats.js';
 import { rollDodge } from './combat.js';
 
+/** Fallback weapon look used when a weapon definition has no "look" data. */
+const EMPTY_LOOK = Object.freeze({ shape: 'sword' });
+
 /**
  * @param {object} config
  * @param {number} config.speed
@@ -29,6 +32,12 @@ export function createPlayer(config, width, height) {
     dead: false,
     facingX: 1,
     facingY: 0,
+    // Visual-only shot animation timer, set by the session when the weapon fires.
+    shotFlash: 0,
+    // Walking animation state (visual only, driven by deltaTime in updatePlayer).
+    animation: config.animation || {},
+    animationPhase: 0,
+    moveBlend: 0,
   };
 }
 
@@ -41,6 +50,19 @@ export function createPlayer(config, width, height) {
  */
 export function updatePlayer(player, movement, deltaTime, bounds) {
   player.invulnerability = Math.max(0, player.invulnerability - deltaTime);
+  player.shotFlash = Math.max(0, player.shotFlash - deltaTime);
+
+  // Walking animation: advance the phase continuously and blend the amplitude
+  // in/out smoothly so the bob does not snap when starting or stopping.
+  const anim = player.animation;
+  const frequency = anim.bobFrequency || 9;
+  player.animationPhase += deltaTime * frequency;
+  if (player.animationPhase >= Math.PI * 2) player.animationPhase -= Math.PI * 2;
+  const isMoving = movement.x !== 0 || movement.y !== 0;
+  const targetBlend = isMoving ? 1 : 0;
+  const blendSpeed = anim.blendSpeed || 10;
+  player.moveBlend += (targetBlend - player.moveBlend) * Math.min(1, deltaTime * blendSpeed);
+
   const distance = player.speed * deltaTime;
   player.x += movement.x * distance;
   player.y += movement.y * distance;
@@ -106,41 +128,268 @@ export function updatePassiveHealing(player, runStats, deltaTime, healingConfig)
 }
 
 /**
- * Draw a procedural top-down knight; no image assets are required.
+ * Draw a procedural top-down knight with layered armor, an off-hand shield,
+ * and the currently equipped weapon in the right hand.
+ * The weapon shape and colors come from the weapon definition's "look" data
+ * (js/data/weapons.json); unknown shapes fall back to a generic blade so future
+ * weapons (longsword, war_mace) and evolutions only need new data or a new
+ * shape branch. While player.shotFlash is active the weapon recoils and a
+ * muzzle flash plays at its tip. No image assets are required.
  * @param {CanvasRenderingContext2D} context
  * @param {object} player
- * @param {object} colors
+ * @param {object} colors player colors and timing from game.json "player"
+ * @param {object} [weaponLook] current weapon look: shape, colors, glow
  */
-export function drawPlayer(context, player, colors) {
+export function drawPlayer(context, player, colors, weaponLook) {
   const radius = player.radius;
+  const anim = colors.animation || {};
+  const blend = player.moveBlend || 0;
+  const phase = player.animationPhase || 0;
   context.save();
   context.translate(player.x, player.y);
 
+  // Shadow (stays grounded on the arena floor)
   context.fillStyle = 'rgb(0 0 0 / 35%)';
   context.beginPath();
   context.ellipse(0, radius * 0.8, radius * 0.9, radius * 0.45, 0, 0, Math.PI * 2);
   context.fill();
 
+  // Body bob: vertical screen-space offset while walking; the shadow stays
+  // grounded so the knight appears to step up and down.
+  const bob = Math.sin(phase) * (anim.bobAmplitude || 0) * blend;
+  context.translate(0, bob);
+
   context.rotate(Math.atan2(player.facingY, player.facingX));
+
+  // Round steel shield on the off-hand (left side, local -y), enlarged for
+  // readability, with a gold rim and a central metal boss (umbole).
+  // The shield sways forward/back with the walk cycle.
+  const shieldSwing = Math.sin(phase) * (anim.shieldSwayAmplitude || 0) * radius * blend;
+  const shieldX = radius * 0.05 + shieldSwing;
+  const shieldY = -radius * 0.85;
+  const shieldRadius = radius * 0.62;
+  context.fillStyle = colors.shieldColor;
+  context.strokeStyle = colors.shieldAccentColor;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(shieldX, shieldY, shieldRadius, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+  context.fillStyle = colors.shieldBossColor || colors.helmetColor || colors.shieldColor;
+  context.beginPath();
+  context.arc(shieldX, shieldY, shieldRadius * 0.38, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = colors.shieldAccentColor;
+  context.lineWidth = 1.5;
+  context.stroke();
+
+  // Armored body with a dark steel outline.
   context.fillStyle = colors.bodyColor;
-  context.strokeStyle = colors.accentColor;
+  context.strokeStyle = colors.bodyOutlineColor || colors.accentColor;
   context.lineWidth = 3;
   context.beginPath();
   context.arc(0, 0, radius, 0, Math.PI * 2);
   context.fill();
   context.stroke();
 
-  context.fillStyle = colors.accentColor;
+  // Steel helmet with a gold rim and a visor slit.
+  context.fillStyle = colors.helmetColor || colors.accentColor;
+  context.strokeStyle = colors.accentColor;
+  context.lineWidth = 2;
   context.beginPath();
   context.arc(radius * 0.25, 0, radius * 0.55, 0, Math.PI * 2);
   context.fill();
-
-  context.strokeStyle = colors.swordColor;
-  context.lineWidth = 4;
-  context.beginPath();
-  context.moveTo(radius * 0.6, radius * 0.55);
-  context.lineTo(radius * 1.7, radius * 0.55);
   context.stroke();
+  context.fillStyle = colors.visorColor;
+  context.fillRect(radius * 0.55, -radius * 0.16, radius * 0.22, radius * 0.32);
+
+  // Equipped weapon in the right hand (local +y), with recoil and muzzle flash.
+  drawWeaponInHand(context, player, colors, weaponLook);
 
   context.restore();
+}
+
+/**
+ * Draw the equipped weapon in the knight's right hand, including glow,
+ * shot recoil, and the muzzle flash while the shot animation plays.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} player
+ * @param {object} colors
+ * @param {object} [weaponLook]
+ */
+function drawWeaponInHand(context, player, colors, weaponLook) {
+  const radius = player.radius;
+  const look = weaponLook || EMPTY_LOOK;
+  const duration = colors.shotFlashDuration || 0;
+  const flash = duration > 0 ? Math.min(1, player.shotFlash / duration) : 0;
+  const recoil = flash * radius * 0.18;
+
+  // Weapon follows the walk cycle, swinging opposite to the shield arm.
+  const anim = colors.animation || {};
+  const blend = player.moveBlend || 0;
+  const phase = player.animationPhase || 0;
+  const swing = Math.sin(phase + Math.PI) * (anim.weaponSwayAmplitude || 0) * radius * blend;
+
+  context.save();
+  context.translate(radius * 0.3 - recoil + swing, radius * 0.7);
+
+  const glow = look.glow || 0;
+  if (glow > 0) {
+    context.shadowColor = look.glowColor || look.color;
+    context.shadowBlur = radius * glow;
+  }
+
+  let tip;
+  switch (look.shape) {
+    case 'crossbow':
+      tip = drawCrossbow(context, look, colors, radius);
+      break;
+    case 'longbow':
+      tip = drawLongbow(context, look, colors, radius);
+      break;
+    default:
+      // Generic blade fallback; future melee shapes plug in here.
+      tip = drawBlade(context, look, colors, radius);
+      break;
+  }
+
+  context.shadowBlur = 0;
+
+  if (flash > 0) {
+    // Muzzle flash at the weapon tip while the shot animation plays.
+    context.globalAlpha = flash;
+    context.fillStyle = look.glowColor || colors.muzzleFlashColor;
+    context.beginPath();
+    context.arc(tip, 0, radius * 0.3 * flash, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+  }
+
+  context.restore();
+}
+
+/**
+ * Draw a top-down crossbow pointing along +x, origin at the hand.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} look
+ * @param {object} colors
+ * @param {number} radius
+ * @returns {number} x distance of the weapon tip from the hand
+ */
+function drawCrossbow(context, look, colors, radius) {
+  const r = radius;
+  const wood = look.color || colors.swordColor;
+  const metal = look.accentColor || colors.accentColor;
+  const string = look.stringColor || colors.swordColor;
+
+  // Stock
+  context.fillStyle = wood;
+  context.fillRect(-r * 0.15, -r * 0.09, r * 1.2, r * 0.18);
+
+  // Bow limbs
+  context.strokeStyle = metal;
+  context.lineWidth = Math.max(2, r * 0.08);
+  context.beginPath();
+  context.moveTo(r * 0.8, -r * 0.5);
+  context.quadraticCurveTo(r * 1.1, 0, r * 0.8, r * 0.5);
+  context.stroke();
+
+  // String, pulled back as if loaded
+  context.strokeStyle = string;
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(r * 0.8, -r * 0.5);
+  context.lineTo(r * 0.35, 0);
+  context.lineTo(r * 0.8, r * 0.5);
+  context.stroke();
+
+  // Bolt
+  context.strokeStyle = metal;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(r * 0.35, 0);
+  context.lineTo(r * 1.25, 0);
+  context.stroke();
+
+  return r * 1.25;
+}
+
+/**
+ * Draw a top-down longbow pointing along +x, origin at the hand.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} look
+ * @param {object} colors
+ * @param {number} radius
+ * @returns {number} x distance of the arrow tip from the hand
+ */
+function drawLongbow(context, look, colors, radius) {
+  const r = radius;
+  const wood = look.color || colors.swordColor;
+  const string = look.stringColor || colors.swordColor;
+  const arrow = look.accentColor || colors.accentColor;
+
+  // Limb
+  context.strokeStyle = wood;
+  context.lineWidth = Math.max(2, r * 0.1);
+  context.beginPath();
+  context.moveTo(r * 0.5, -r * 0.65);
+  context.quadraticCurveTo(r * 1.1, 0, r * 0.5, r * 0.65);
+  context.stroke();
+
+  // String, pulled back as if drawn
+  context.strokeStyle = string;
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(r * 0.5, -r * 0.65);
+  context.lineTo(r * 0.15, 0);
+  context.lineTo(r * 0.5, r * 0.65);
+  context.stroke();
+
+  // Arrow with head
+  context.strokeStyle = arrow;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(r * 0.15, 0);
+  context.lineTo(r * 1.2, 0);
+  context.stroke();
+  context.fillStyle = arrow;
+  context.beginPath();
+  context.moveTo(r * 1.35, 0);
+  context.lineTo(r * 1.15, -r * 0.1);
+  context.lineTo(r * 1.15, r * 0.1);
+  context.closePath();
+  context.fill();
+
+  return r * 1.35;
+}
+
+/**
+ * Draw a generic top-down blade pointing along +x, origin at the hand.
+ * Used as the fallback look and as the base for future melee weapon shapes.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object} look
+ * @param {object} colors
+ * @param {number} radius
+ * @returns {number} x distance of the blade tip from the hand
+ */
+function drawBlade(context, look, colors, radius) {
+  const r = radius;
+
+  // Blade
+  context.strokeStyle = look.color || colors.swordColor;
+  context.lineWidth = 4;
+  context.beginPath();
+  context.moveTo(0, 0);
+  context.lineTo(r * 1.1, 0);
+  context.stroke();
+
+  // Crossguard
+  context.strokeStyle = look.accentColor || colors.accentColor;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(r * 0.15, -r * 0.18);
+  context.lineTo(r * 0.15, r * 0.18);
+  context.stroke();
+
+  return r * 1.1;
 }

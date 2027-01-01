@@ -1,5 +1,6 @@
 import { calculateUpgradeValue, roundToTwoDecimals } from './stats.js';
 import { damageEnemy } from './combat.js';
+import { drawProjectileShapes } from './projectiles.js';
 
 const AURA_FIELD = 'aura_field';
 const TWIN_SHOT = 'twin_shot';
@@ -47,6 +48,8 @@ export class SecondaryWeaponManager {
     this.burstTimer = 0;
     this.burstFacingX = 0;
     this.burstFacingY = 1;
+    // Visual-only clock for procedural animations (aura wave, burn flicker).
+    this.elapsed = 0;
 
     const twinShot = this.getDefinition(TWIN_SHOT) || {};
     const maxProjectiles = Math.max(1, twinShot.maxProjectiles || 1);
@@ -262,6 +265,7 @@ export class SecondaryWeaponManager {
    */
   update(deltaTime, player, enemies, random = Math.random, events = null) {
     if (!this.definition || !enemies || player.dead || deltaTime <= 0) return;
+    this.elapsed += deltaTime;
     // Projectile auras are additional effects; the centered field always remains active.
     if (this.activeType === AURA_FIELD) {
       this.updateAura(deltaTime, player, enemies, random, events);
@@ -562,49 +566,103 @@ export class SecondaryWeaponManager {
     context.save();
 
     if (this.activeType === AURA_FIELD) {
-      context.globalAlpha = 0.2;
+      const visual = this.definition.visual || {};
+      const radius = this.definition.radius;
+      const tickRate = this.definition.tickRate;
+
+      // Static base field: subtle cel-shaded disc with a hard edge.
+      context.globalAlpha = visual.fillAlpha ?? 0.1;
       context.fillStyle = this.definition.color;
       context.beginPath();
-      context.arc(player.x, player.y, this.definition.radius, 0, Math.PI * 2);
+      context.arc(player.x, player.y, radius, 0, Math.PI * 2);
       context.fill();
-      context.globalAlpha = 0.7;
+      context.globalAlpha = visual.strokeAlpha ?? 0.45;
       context.strokeStyle = this.definition.color;
-      context.lineWidth = 2;
+      context.lineWidth = visual.strokeWidth ?? 2;
       context.stroke();
 
-      // Burning enemies: fiery halo that grows with burn stacks.
+      // Expanding wave synced to the damage ticks: auraTimer runs 0 → tickRate
+      // between ticks, so the ring washes outward from the knight to the field
+      // edge and fades out exactly as the next tick lands. A trailing echo
+      // ring gives the cel-shaded two-tone look.
+      if (tickRate > 0) {
+        const progress = Math.min(1, this.auraTimer / tickRate);
+        context.strokeStyle = this.definition.color;
+        context.globalAlpha = (1 - progress) * (visual.waveAlpha ?? 0.85);
+        context.lineWidth = visual.waveWidth ?? 3;
+        context.beginPath();
+        context.arc(player.x, player.y, progress * radius, 0, Math.PI * 2);
+        context.stroke();
+
+        const echoProgress = progress - (visual.waveEchoLag ?? 0.15);
+        if (echoProgress > 0) {
+          context.globalAlpha = (1 - echoProgress) * (visual.waveEchoAlpha ?? 0.35);
+          context.lineWidth = visual.waveEchoWidth ?? 1.5;
+          context.beginPath();
+          context.arc(player.x, player.y, echoProgress * radius, 0, Math.PI * 2);
+          context.stroke();
+        }
+      }
+
+      // Burning enemies: a flickering two-tone core (burn color + bright
+      // inner core) that grows with burn stacks. Two sine waves at different
+      // phases give a living flame feel; a bright pulse fires on each burn
+      // damage tick, derived from the existing tick timers (no extra state).
       const burn = this.definition.burn;
       if (burn && enemies) {
+        const burnVisual = burn.visual || {};
         const burnColor = burn.color || '#ff6b35';
+        const innerColor = burnVisual.innerColor || '#ffd700';
         const maxStacks = burn.maxStacks || 3;
+        const flickerSpeed = burnVisual.flickerSpeed || 10;
+        const flashDuration = burnVisual.tickFlashDuration || 0.15;
+        const flashBoost = burnVisual.tickFlashBoost || 0.35;
         const activeEnemies = enemies.getActiveEnemies();
         for (let index = 0; index < activeEnemies.length; index++) {
           const enemy = activeEnemies[index];
           const stacks = Math.max(enemy.burnStacks || 0, enemy.projBurnStacks || 0);
           if (!enemy.active || stacks <= 0) continue;
           const intensity = Math.min(1, stacks / maxStacks);
-          context.globalAlpha = 0.25 + intensity * 0.35;
+
+          let flash = 0;
+          if (enemy.burnStacks > 0 && burn.tickRate > 0) {
+            const sinceTick = burn.tickRate - enemy.burnTickTimer;
+            flash = Math.max(flash, Math.max(0, 1 - sinceTick / flashDuration));
+          }
+          if (enemy.projBurnStacks > 0 && enemy.projBurnTickRate > 0) {
+            const sinceTick = enemy.projBurnTickRate - enemy.projBurnTickTimer;
+            flash = Math.max(flash, Math.max(0, 1 - sinceTick / flashDuration));
+          }
+          flash *= flashBoost;
+
+          const flicker = Math.sin(this.elapsed * flickerSpeed);
+          const flickerInner = Math.sin(this.elapsed * flickerSpeed * 1.3 + 1.7);
+
+          // Outer core, flickering in size and alpha.
+          const coreBase = enemy.radius * (burnVisual.coreRadiusFactor ?? 0.45);
+          const coreRadius = Math.max(1, coreBase * (1 + intensity * 0.3)
+            * (1 + flicker * (burnVisual.coreRadiusFlicker ?? 0.18)) * (1 + flash));
+          context.globalAlpha = Math.min(1, (burnVisual.coreAlphaBase ?? 0.55)
+            + intensity * 0.2 + flicker * (burnVisual.coreAlphaFlicker ?? 0.25) + flash);
           context.fillStyle = burnColor;
           context.beginPath();
-          context.arc(enemy.x, enemy.y, enemy.radius + 4 + intensity * 6, 0, Math.PI * 2);
+          context.arc(enemy.x, enemy.y, coreRadius, 0, Math.PI * 2);
           context.fill();
-          context.globalAlpha = 0.5 + intensity * 0.3;
-          context.fillStyle = '#ffd700';
+
+          // Inner bright core, flickering with a different phase.
+          const innerRadius = Math.max(1, enemy.radius * (burnVisual.innerRadiusFactor ?? 0.22)
+            * (1 + flickerInner * 0.2) * (1 + flash * 0.5));
+          context.globalAlpha = Math.min(1, (burnVisual.innerAlphaBase ?? 0.7)
+            + flickerInner * 0.2 + flash * 0.5);
+          context.fillStyle = innerColor;
           context.beginPath();
-          context.arc(enemy.x, enemy.y, enemy.radius * 0.4, 0, Math.PI * 2);
+          context.arc(enemy.x, enemy.y, innerRadius, 0, Math.PI * 2);
           context.fill();
         }
       }
     } else if (this.activeType === TWIN_SHOT) {
-      context.fillStyle = this.definition.color;
-      context.beginPath();
-      for (let index = 0; index < this.projectiles.length; index++) {
-        const projectile = this.projectiles[index];
-        if (!projectile.active) continue;
-        context.moveTo(projectile.x + projectile.radius, projectile.y);
-        context.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
-      }
-      context.fill();
+      // Twin Shot darts share the primary projectile renderer.
+      drawProjectileShapes(context, this.projectiles, this.definition.color, this.definition.projectileShape || 'dot');
     }
 
     context.restore();

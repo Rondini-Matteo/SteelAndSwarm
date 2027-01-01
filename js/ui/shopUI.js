@@ -1,3 +1,5 @@
+import { fillIcon } from './icons.js';
+
 function openDialog(dialog) {
   if (!dialog || dialog.open) return;
   if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -69,6 +71,7 @@ export class ShopDialog {
       icon.className = 'shop-item-icon icon-placeholder';
       icon.dataset.shopIcon = item.id;
       icon.setAttribute('aria-hidden', 'true');
+      fillIcon(icon);
       const content = document.createElement('span');
       content.className = 'shop-item-content';
       const title = document.createElement('strong');

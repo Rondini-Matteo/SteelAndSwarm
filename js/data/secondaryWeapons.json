@@ -14,12 +14,34 @@
       "radius": 90,
       "tickRate": 0.5,
       "color": "#7fc8f8",
+      "visual": {
+        "fillAlpha": 0.1,
+        "strokeAlpha": 0.45,
+        "strokeWidth": 2,
+        "waveAlpha": 0.85,
+        "waveWidth": 3,
+        "waveEchoAlpha": 0.35,
+        "waveEchoWidth": 1.5,
+        "waveEchoLag": 0.15
+      },
       "burn": {
         "damageRatio": 0.25,
         "duration": 3,
         "tickRate": 0.5,
         "maxStacks": 3,
-        "color": "#ff6b35"
+        "color": "#ff6b35",
+        "visual": {
+          "flickerSpeed": 10,
+          "coreRadiusFactor": 0.45,
+          "coreRadiusFlicker": 0.18,
+          "coreAlphaBase": 0.55,
+          "coreAlphaFlicker": 0.25,
+          "innerColor": "#ffd700",
+          "innerRadiusFactor": 0.22,
+          "innerAlphaBase": 0.7,
+          "tickFlashDuration": 0.15,
+          "tickFlashBoost": 0.35
+        }
       },
       "levelScaling": {
         "damage": { "operation": "add", "value": 3 },
@@ -38,6 +60,7 @@
       "cooldown": 0.8,
       "lifestealPerShot": 0.5,
       "color": "#e3c565",
+      "projectileShape": "bolt",
       "projectileRadius": 4,
       "projectileLifetime": 1.4,
       "projectileSpacing": 18,
@@ -94,7 +117,14 @@
         "radius": 30,
         "damage": 3,
         "tickRate": 0.3,
-        "color": "#7fc8f8"
+        "color": "#7fc8f8",
+        "visual": {
+          "fillAlpha": 0.14,
+          "ringAlpha": 0.5,
+          "ringWidth": 1.5,
+          "pulseSpeed": 6,
+          "pulseAmount": 0.12
+        }
       }
     },
     {
@@ -110,6 +140,13 @@
         "damage": 3,
         "tickRate": 0.3,
         "color": "#ff9f43",
+        "visual": {
+          "fillAlpha": 0.14,
+          "ringAlpha": 0.5,
+          "ringWidth": 1.5,
+          "pulseSpeed": 6,
+          "pulseAmount": 0.12
+        },
         "burn": {
           "damageRatio": 0.5,
           "duration": 2,

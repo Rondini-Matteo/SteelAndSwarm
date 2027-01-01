@@ -1,5 +1,8 @@
 import { damagePlayer } from './player.js';
 
+/** Fallback skin palette used when a skin has no entry in enemies.json "skins". */
+const EMPTY_SKIN = Object.freeze({});
+
 /** Fixed-size pool for enemy projectiles fired by ranged enemies. */
 class EnemyProjectilePool {
   /**
@@ -21,6 +24,8 @@ class EnemyProjectilePool {
         damage: 0,
         lifetime: 0,
         color: '',
+        outlineColor: '',
+        highlightColor: '',
         ownerId: null,
       };
     }
@@ -57,6 +62,8 @@ class EnemyProjectilePool {
       projectile.damage = config.damage;
       projectile.lifetime = config.lifetime;
       projectile.color = config.color;
+      projectile.outlineColor = config.outlineColor || '';
+      projectile.highlightColor = config.highlightColor || '';
       projectile.ownerId = ownerId;
       this.cursor = (index + 1) % this.items.length;
       return true;
@@ -113,15 +120,39 @@ class EnemyProjectilePool {
     }
   }
 
-  /** @param {CanvasRenderingContext2D} context */
+  /**
+   * Draw enemy projectiles as cel-shaded globs: body, hard highlight, and
+   * dark outline, matching the slime skin art style.
+   * @param {CanvasRenderingContext2D} context
+   */
   draw(context) {
     for (let index = 0; index < this.items.length; index++) {
       const projectile = this.items[index];
       if (!projectile.active) continue;
+      const r = projectile.radius;
+
+      // Body
       context.fillStyle = projectile.color;
       context.beginPath();
-      context.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+      context.arc(projectile.x, projectile.y, r, 0, Math.PI * 2);
       context.fill();
+
+      // Hard highlight
+      if (projectile.highlightColor) {
+        context.fillStyle = projectile.highlightColor;
+        context.beginPath();
+        context.arc(projectile.x - r * 0.3, projectile.y - r * 0.3, r * 0.35, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      // Dark cel outline
+      if (projectile.outlineColor) {
+        context.strokeStyle = projectile.outlineColor;
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.arc(projectile.x, projectile.y, r, 0, Math.PI * 2);
+        context.stroke();
+      }
     }
   }
 }
@@ -164,6 +195,9 @@ export class EnemyPool {
         xpValue: 0,
         color: '',
         accentColor: '',
+        outlineColor: '',
+        shadowColor: '',
+        skin: '',
         ai: 'chase',
         preferredDistance: 0,
         attackRange: 0,
@@ -177,6 +211,10 @@ export class EnemyPool {
         projBurnTimer: 0,
         projBurnTickTimer: 0,
         projBurnDamage: 0,
+        // Visual-only movement animation state (reset on spawn).
+        animation: null,
+        animPhase: 0,
+        animFrequency: 0,
       };
     }
     for (let index = 0; index < config.spawning.initialCount; index++) {
@@ -258,6 +296,9 @@ export class EnemyPool {
     enemy.xpValue = type.xpValue;
     enemy.color = type.color;
     enemy.accentColor = type.accentColor;
+    enemy.outlineColor = type.outlineColor || '';
+    enemy.shadowColor = type.shadowColor || '';
+    enemy.skin = type.skin || 'default';
     enemy.preferredDistance = type.preferredDistance || 0;
     enemy.attackRange = type.attackRange || 0;
     enemy.projectileConfig = type.projectile || null;
@@ -270,6 +311,13 @@ export class EnemyPool {
     enemy.projBurnTimer = 0;
     enemy.projBurnTickTimer = 0;
     enemy.projBurnDamage = 0;
+    // Movement animation setup: per-type config from enemies.json, with a
+    // randomized starting phase so a crowd does not hop in lockstep.
+    enemy.animation = type.animation || null;
+    enemy.animPhase = this.random() * Math.PI * 2;
+    enemy.animFrequency = type.animation
+      ? (type.animation.hopFrequency || 0)
+      : 0;
     this.activeCount++;
     return true;
   }
@@ -294,11 +342,18 @@ export class EnemyPool {
       xpValue: bossData.xpValue,
       color: bossData.color,
       accentColor: bossData.accentColor,
+      outlineColor: bossData.outlineColor,
+      shadowColor: bossData.shadowColor,
+      skin: bossData.skin || 'default',
       wave: bossData.wave,
       ai: 'chase',
       preferredDistance: 0,
       projectileConfig: null,
       shootTimer: 0,
+      // Boss hops with a slow, heavy rhythm configured in waves.json.
+      animation: bossData.animation || null,
+      animPhase: this.random() * Math.PI * 2,
+      animFrequency: bossData.animation ? (bossData.animation.hopFrequency || 0) : 0,
     };
     this.maxRadius = Math.max(this.maxRadius, bossData.radius);
   }
@@ -332,6 +387,13 @@ export class EnemyPool {
    * @param {{minX: number, maxX: number, minY: number, maxY: number}} bounds
    */
   updateEnemyMovement(enemy, deltaTime, player, bounds) {
+    // Advance the visual animation phase (slimes keep hopping even when
+    // briefly stationary; purely visual, no effect on physics).
+    if (enemy.animFrequency > 0) {
+      enemy.animPhase += deltaTime * enemy.animFrequency;
+      if (enemy.animPhase >= Math.PI * 2) enemy.animPhase -= Math.PI * 2;
+    }
+
     const dx = player.x - enemy.x;
     const dy = player.y - enemy.y;
     const distance = Math.hypot(dx, dy);
@@ -430,12 +492,227 @@ export class EnemyPool {
     context.save();
     context.translate(enemy.x, enemy.y);
 
-    // Shadow
+    // Shadow (stays grounded on the arena floor)
     context.fillStyle = 'rgb(0 0 0 / 30%)';
     context.beginPath();
     context.ellipse(0, radius * 0.75, radius * 0.85, radius * 0.4, 0, 0, Math.PI * 2);
     context.fill();
 
+    // Visual hop: lift the body (and the boss HP bar) off the ground while
+    // the shadow stays grounded. Purely visual, hitboxes are unchanged.
+    const anim = enemy.animation;
+    const hopHeight = anim ? (anim.hopHeight || 0) : 0;
+    const hopOffset = hopHeight > 0
+      ? Math.abs(Math.sin(enemy.animPhase || 0)) * hopHeight
+      : 0;
+
+    context.save();
+    context.translate(0, -hopOffset);
+
+    // Skin dispatch: each world theme (slime now, zombie/skeleton/shadow in M9)
+    // plugs in as a new branch without touching gameplay code.
+    if (enemy.skin === 'slime') {
+      this.drawSlime(context, enemy);
+    } else {
+      this.drawDefaultEnemy(context, enemy);
+    }
+
+    // The boss HP bar is skin-independent and follows the boss hop.
+    if (enemy.isBoss) {
+      this.drawBossHpBar(context, enemy);
+    }
+    context.restore();
+    context.restore();
+  }
+
+  /**
+   * Draw a slime-skinned enemy (world 1 theme) as a cube: a square body with
+   * a lit top face and a shaded bottom edge for 3D depth. Silhouettes vary by
+   * type — small fast cube (rusher), big cube (tank), cube with a small bow
+   * (ranged) — and bosses are giant cubes wearing a golden crown.
+   * @param {CanvasRenderingContext2D} context
+   * @param {object} enemy
+   */
+  drawSlime(context, enemy) {
+    const skin = (this.config.skins && this.config.skins.slime) || EMPTY_SKIN;
+    const radius = enemy.radius;
+    const isBoss = enemy.isBoss;
+    const wide = enemy.typeId === 'tank';
+    const spitter = enemy.typeId === 'ranged';
+    const side = isBoss ? radius * 1.9 : radius * (wide ? 2.1 : 1.7);
+    const anim = enemy.animation || EMPTY_SKIN;
+    const phase = enemy.animPhase || 0;
+
+    context.save();
+
+    // Squash and stretch at the bottom of each hop, pivoting around the
+    // cube's bottom edge so the slime compresses toward the floor. The hop
+    // lift itself is applied by drawEnemy so the boss HP bar follows along.
+    const hopHeight = anim.hopHeight || 0;
+    const hopOffset = hopHeight > 0 ? Math.abs(Math.sin(phase)) * hopHeight : 0;
+    const groundFactor = hopHeight > 0 ? 1 - Math.min(1, hopOffset / hopHeight) : 0;
+    const squash = (anim.squashAmount || 0) * groundFactor;
+    if (squash > 0) {
+      context.translate(0, side / 2);
+      context.scale(1 + squash * 0.5, 1 - squash);
+      context.translate(0, -side / 2);
+    }
+
+    this.drawSlimeCube(context, side, enemy, skin);
+
+    if (isBoss) {
+      this.drawSlimeEyes(context, side * 0.22, -side * 0.05, Math.max(3, radius * 0.16), skin);
+      this.drawSlimeCrown(context, side, radius, enemy);
+      context.restore();
+      return;
+    }
+
+    // Hard-edged cel shadow texture squares on the big blob cube.
+    if (wide) {
+      context.fillStyle = enemy.shadowColor || enemy.accentColor;
+      const chunk = side * 0.14;
+      context.fillRect(-side * 0.3, -side * 0.02, chunk, chunk);
+      context.fillRect(side * 0.12, side * 0.14, chunk * 0.8, chunk * 0.8);
+    }
+
+    this.drawSlimeEyes(context, side * 0.2, -side * 0.08, Math.max(2, radius * 0.2), skin);
+
+    if (spitter) {
+      // Small square mouth and a bow to mark the ranged slime as a ranger.
+      context.fillStyle = skin.mouthColor || '#2a3a1a';
+      const mouth = side * 0.16;
+      context.fillRect(-mouth / 2, side * 0.18, mouth, mouth * 0.7);
+
+      const bowX = side / 2 + radius * 0.3;
+      context.strokeStyle = skin.bowColor || '#a87c4f';
+      context.lineWidth = Math.max(2, radius * 0.12);
+      context.beginPath();
+      context.moveTo(bowX, -side * 0.35);
+      context.quadraticCurveTo(bowX + radius * 0.35, 0, bowX, side * 0.35);
+      context.stroke();
+      context.strokeStyle = skin.bowStringColor || '#e8e4d8';
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(bowX, -side * 0.35);
+      context.lineTo(bowX - radius * 0.15, 0);
+      context.lineTo(bowX, side * 0.35);
+      context.stroke();
+    }
+
+    context.restore();
+  }
+
+  /**
+   * Draw a cube slime body centered on the origin with cel shading: flat base
+   * tone, lit inset top face with a hard edge, a hard-edged shadow band along
+   * the bottom, and a dark outline on top.
+   * @param {CanvasRenderingContext2D} context
+   * @param {number} side side length of the cube
+   * @param {object} enemy
+   * @param {object} skin
+   */
+  drawSlimeCube(context, side, enemy, skin) {
+    const half = side / 2;
+    const inset = side * 0.16;
+
+    // Flat base tone
+    context.fillStyle = enemy.color;
+    context.fillRect(-half, -half, side, side);
+
+    // Lit top face with a hard edge
+    context.fillStyle = skin.highlightColor || 'rgba(255, 255, 255, 0.35)';
+    context.fillRect(-half + inset, -half + inset, side - inset * 2, side - inset * 2);
+
+    // Hard-edged cel shadow along the bottom
+    context.fillStyle = enemy.shadowColor || skin.pupilColor || '#20242a';
+    context.fillRect(-half + inset, half - inset * 1.7, side - inset * 2, inset);
+
+    // Dark cel outline on top of everything
+    context.strokeStyle = enemy.outlineColor || skin.pupilColor || '#20242a';
+    context.lineWidth = 2;
+    context.strokeRect(-half, -half, side, side);
+  }
+
+  /**
+   * Draw a pair of slime eyes with pupils centered at the given offset.
+   * @param {CanvasRenderingContext2D} context
+   * @param {number} offsetX horizontal distance of each eye from the center
+   * @param {number} centerY vertical center of the eyes
+   * @param {number} eyeRadius
+   * @param {object} skin
+   */
+  drawSlimeEyes(context, offsetX, centerY, eyeRadius, skin) {
+    context.fillStyle = skin.eyeColor || '#ffffff';
+    context.beginPath();
+    context.arc(-offsetX, centerY, eyeRadius, 0, Math.PI * 2);
+    context.arc(offsetX, centerY, eyeRadius, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = skin.pupilColor || '#20242a';
+    context.beginPath();
+    context.arc(-offsetX, centerY + eyeRadius * 0.25, eyeRadius * 0.5, 0, Math.PI * 2);
+    context.arc(offsetX, centerY + eyeRadius * 0.25, eyeRadius * 0.5, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  /**
+   * Draw a golden crown above a boss cube: band, three spikes, and jewels
+   * in the boss body color.
+   * @param {CanvasRenderingContext2D} context
+   * @param {number} side side length of the boss cube
+   * @param {number} radius boss radius
+   * @param {object} enemy
+   */
+  drawSlimeCrown(context, side, radius, enemy) {
+    const crownWidth = side * 0.7;
+    const crownY = -side / 2 - radius * 0.22;
+    context.fillStyle = enemy.accentColor;
+    // Band
+    context.fillRect(-crownWidth / 2, crownY, crownWidth, radius * 0.22);
+    // Three spikes
+    for (let i = -1; i <= 1; i++) {
+      const spikeX = i * crownWidth * 0.3;
+      context.beginPath();
+      context.moveTo(spikeX - crownWidth * 0.09, crownY);
+      context.lineTo(spikeX + crownWidth * 0.09, crownY);
+      context.lineTo(spikeX, crownY - radius * 0.35);
+      context.closePath();
+      context.fill();
+    }
+    // Jewels in the boss body color
+    context.fillStyle = enemy.color;
+    for (let i = -1; i <= 1; i++) {
+      context.beginPath();
+      context.arc(i * crownWidth * 0.3, crownY + radius * 0.11, radius * 0.06, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  /**
+   * Boss HP bar, drawn above the boss for every skin.
+   * @param {CanvasRenderingContext2D} context
+   * @param {object} enemy
+   */
+  drawBossHpBar(context, enemy) {
+    const radius = enemy.radius;
+    const hpPercent = enemy.hp / enemy.maxHp;
+    const barWidth = radius * 2.5;
+    const barHeight = 6;
+    const barX = -barWidth / 2;
+    const barY = -radius - 15;
+    context.fillStyle = 'rgb(0 0 0 / 50%)';
+    context.fillRect(barX, barY, barWidth, barHeight);
+    context.fillStyle = hpPercent > 0.5 ? '#00ff00' : hpPercent > 0.25 ? '#ffff00' : '#ff0000';
+    context.fillRect(barX, barY, barWidth * hpPercent, barHeight);
+  }
+
+  /**
+   * Default enemy drawing (shape varies by AI type) used when an enemy has
+   * no dedicated skin renderer yet.
+   * @param {CanvasRenderingContext2D} context
+   * @param {object} enemy
+   */
+  drawDefaultEnemy(context, enemy) {
+    const radius = enemy.radius;
     if (enemy.isBoss) {
       // Boss drawing - larger, darker with golden accents
       context.fillStyle = enemy.color;
@@ -466,17 +743,6 @@ export class EnemyPool {
       context.arc(-radius * 0.3, -radius * 0.2, 4, 0, Math.PI * 2);
       context.arc(radius * 0.3, -radius * 0.2, 4, 0, Math.PI * 2);
       context.fill();
-
-      // Boss HP bar
-      const hpPercent = enemy.hp / enemy.maxHp;
-      const barWidth = radius * 2.5;
-      const barHeight = 6;
-      const barX = -barWidth / 2;
-      const barY = -radius - 15;
-      context.fillStyle = 'rgb(0 0 0 / 50%)';
-      context.fillRect(barX, barY, barWidth, barHeight);
-      context.fillStyle = hpPercent > 0.5 ? '#00ff00' : hpPercent > 0.25 ? '#ffff00' : '#ff0000';
-      context.fillRect(barX, barY, barWidth * hpPercent, barHeight);
     } else {
       // Normal enemy drawing — shape varies by AI type for visual distinction.
       context.fillStyle = enemy.color;
@@ -505,7 +771,6 @@ export class EnemyPool {
       context.arc(radius * 0.3, -radius * 0.2, 2, 0, Math.PI * 2);
       context.fill();
     }
-    context.restore();
   }
 
   /**

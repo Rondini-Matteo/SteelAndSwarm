@@ -13,6 +13,8 @@ export class ProjectilePool {
     this.bounds = bounds;
     this.auraDefinition = null;
     this.cursor = 0;
+    // Visual-only clock for the pulsing projectile aura rings.
+    this.elapsed = 0;
     this.items = new Array(definition.maxProjectiles);
     for (let index = 0; index < this.items.length; index++) {
       this.items[index] = {
@@ -80,6 +82,7 @@ export class ProjectilePool {
 
   /** @param {number} deltaTime */
   update(deltaTime) {
+    this.elapsed += deltaTime;
     for (let index = 0; index < this.items.length; index++) {
       const projectile = this.items[index];
       if (!projectile.active) continue;
@@ -100,29 +103,107 @@ export class ProjectilePool {
     }
   }
 
-  /** @param {CanvasRenderingContext2D} context @param {string} color */
-  draw(context, color) {
+  /**
+   * Draw aura rings and projectile bodies.
+   * @param {CanvasRenderingContext2D} context
+   * @param {object} definition current weapon definition
+   */
+  draw(context, definition) {
+    const color = definition.color;
+    const items = this.items;
+
     context.save();
-    for (let index = 0; index < this.items.length; index++) {
-      const projectile = this.items[index];
+    for (let index = 0; index < items.length; index++) {
+      const projectile = items[index];
       if (!projectile.active || !projectile.aura) continue;
-      context.globalAlpha = 0.18;
-      context.fillStyle = projectile.aura.color || color;
+      const aura = projectile.aura;
+      const auraColor = aura.color || color;
+      const visual = aura.visual || {};
+
+      // Static translucent disc.
+      context.globalAlpha = visual.fillAlpha ?? 0.14;
+      context.fillStyle = auraColor;
       context.beginPath();
-      context.arc(projectile.x, projectile.y, projectile.aura.radius, 0, Math.PI * 2);
+      context.arc(projectile.x, projectile.y, aura.radius, 0, Math.PI * 2);
       context.fill();
+
+      // Pulsing cel ring: hard-edged stroke that breathes with game time.
+      const pulse = Math.sin(this.elapsed * (visual.pulseSpeed ?? 6));
+      context.globalAlpha = (visual.ringAlpha ?? 0.5) * (0.7 + 0.3 * pulse);
+      context.strokeStyle = auraColor;
+      context.lineWidth = visual.ringWidth ?? 1.5;
+      context.beginPath();
+      context.arc(projectile.x, projectile.y, aura.radius * (1 + pulse * (visual.pulseAmount ?? 0.12)), 0, Math.PI * 2);
+      context.stroke();
     }
     context.restore();
 
+    drawProjectileShapes(context, items, color, definition.projectileShape || 'dot');
+  }
+}
+
+/**
+ * Draw projectile bodies (plain dots, bolts, or arrows) for a list of pooled
+ * projectiles, oriented along their velocity. Shared by the primary weapon
+ * pool and secondary weapons so every projectile visual stays consistent.
+ * @param {CanvasRenderingContext2D} context
+ * @param {object[]} items pooled projectile items (active flag is checked)
+ * @param {string} color
+ * @param {string} [shape] "arrow", "bolt", or any other value for plain dots
+ */
+export function drawProjectileShapes(context, items, color, shape = 'dot') {
+  if (shape === 'dot') {
+    // Plain circles batched in a single path.
     context.fillStyle = color;
     context.beginPath();
-    for (let index = 0; index < this.items.length; index++) {
-      const projectile = this.items[index];
+    for (let index = 0; index < items.length; index++) {
+      const projectile = items[index];
       if (!projectile.active) continue;
       context.moveTo(projectile.x + projectile.radius, projectile.y);
       context.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
     }
     context.fill();
+    return;
+  }
+
+  const isArrow = shape === 'arrow';
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = isArrow ? 2 : 3;
+  for (let index = 0; index < items.length; index++) {
+    const projectile = items[index];
+    if (!projectile.active) continue;
+    const r = projectile.radius;
+    const length = r * (isArrow ? 3.2 : 2.2);
+    const headLength = r * (isArrow ? 1.4 : 1.1);
+    const headWidth = r * (isArrow ? 0.7 : 0.9);
+
+    context.save();
+    context.translate(projectile.x, projectile.y);
+    context.rotate(Math.atan2(projectile.vy, projectile.vx));
+
+    // Shaft, with fletching vanes at the back for arrows
+    context.beginPath();
+    context.moveTo(-length * 0.5, 0);
+    context.lineTo(length * 0.5 - headLength, 0);
+    if (isArrow) {
+      const vane = r * 0.9;
+      context.moveTo(-length * 0.5, 0);
+      context.lineTo(-length * 0.5 + vane, -vane * 0.6);
+      context.moveTo(-length * 0.5, 0);
+      context.lineTo(-length * 0.5 + vane, vane * 0.6);
+    }
+    context.stroke();
+
+    // Head
+    context.beginPath();
+    context.moveTo(length * 0.5, 0);
+    context.lineTo(length * 0.5 - headLength, -headWidth);
+    context.lineTo(length * 0.5 - headLength, headWidth);
+    context.closePath();
+    context.fill();
+
+    context.restore();
   }
 }
 

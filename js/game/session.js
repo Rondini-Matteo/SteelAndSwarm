@@ -2,7 +2,7 @@ import { Engine } from '../core/engine.js';
 import { Input } from '../core/input.js';
 import { SaveStore } from '../core/save.js';
 import { SpatialHash } from '../core/spatialHash.js';
-import { createBounds, drawArena } from './arena.js';
+import { createBounds, createArenaRenderer } from './arena.js';
 import { EnemyPool } from './enemies.js';
 import { ChestPool } from './chests.js';
 import { EffectPool } from './effects.js';
@@ -58,12 +58,16 @@ export function createSession({
   weaponSelectDialog = null,
   onRunEnd = null,
 }) {
-  canvas.width = config.logicalWidth;
-  canvas.height = config.logicalHeight;
+  // Render at a higher backing-store resolution for crisp text and sprites,
+  // while all game logic keeps using the fixed logical coordinates.
+  const renderScale = config.renderScale || 1;
+  canvas.width = config.logicalWidth * renderScale;
+  canvas.height = config.logicalHeight * renderScale;
 
   const saves = saveStore || new SaveStore();
   const metaShop = shop || (shopData ? new Shop(shopData, saves, weaponData) : null);
   const input = new Input(canvas, config.input.pointerDeadzone);
+  const arenaRenderer = createArenaRenderer(config);
   const player = createPlayer(config.player, config.logicalWidth, config.logicalHeight);
   const playerBounds = createBounds(config, config.player.radius);
   const maxEnemyRadius = Math.max(...Object.values(enemyData.types).map((t) => t.radius));
@@ -177,10 +181,15 @@ export function createSession({
     audio.unlock();
     if (!audio.isMusicPlaying()) audio.startMusic();
   };
+  // The knight plays a shot animation whenever the primary weapon fires,
+  // independent of whether audio is available.
+  weapon.onFire = () => {
+    player.shotFlash = config.player.shotFlashDuration || 0;
+    if (audio) audio.play('shoot');
+  };
   if (audio) {
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
-    weapon.onFire = () => audio.play('shoot');
     secondaryWeapons.onFire = () => audio.play('secondaryShoot');
     // Try to start music immediately (works on restart when context is unlocked).
     audio.startMusic();
@@ -484,13 +493,14 @@ export function createSession({
       processBossRewards();
     },
     render(context) {
-      drawArena(context, config);
+      context.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+      arenaRenderer.draw(context);
       enemies.draw(context);
-      projectiles.draw(context, weapon.definition.color);
+      projectiles.draw(context, weapon.definition);
       secondaryWeapons.draw(context, player, enemies);
       pickups.draw(context);
       chests.draw(context);
-      drawPlayer(context, player, config.player);
+      drawPlayer(context, player, config.player, weapon.definition.look);
       effects.draw(context);
       drawHud(context, player, enemies, weapon, progression, waves, config,
         runResult ? runResult.score : getScore(), saves.data.coins, secondaryWeapons);

@@ -1,8 +1,8 @@
 :root {
   color-scheme: dark;
   font-family: Georgia, 'Times New Roman', serif;
-  background: #0d0e14;
-  color: #e8e3d3;
+  background: #0a0d10;
+  color: #dfe4ea;
 }
 
 * {
@@ -14,7 +14,18 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at top, #252538 0, #0d0e14 65%);
+  background: radial-gradient(ellipse at top, #1a2028 0, #0a0d10 70%);
+}
+
+/* Animated menu background scene, fixed behind all content. */
+#menu-scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  display: none;
+  pointer-events: none;
 }
 
 .game-shell {
@@ -26,13 +37,15 @@ body {
 
 h1 {
   margin: 0 0 8px;
-  color: #e3c565;
-  letter-spacing: 0.08em;
+  color: #d4af37;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 60%), 0 0 12px rgb(212 175 55 / 30%);
+  font-variant: small-caps;
 }
 
 #status {
   margin: 0 0 12px;
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.95rem;
 }
@@ -42,35 +55,75 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  background: #171821;
-  border: 2px solid #c9a227;
-  border-radius: 8px;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+  background: #10151a;
+  border: 2px solid #5a6672;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #2e3742, 0 8px 32px rgb(0 0 0 / 60%), inset 0 0 24px rgb(0 0 0 / 40%);
   touch-action: none;
 }
 
 canvas:focus-visible,
 button:focus-visible,
-select:focus-visible {
-  outline: 3px solid #e3c565;
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #d4af37;
   outline-offset: 3px;
 }
 
+/* ---- Steel buttons with brushed metal and gold hover accent ---- */
 .game-actions button,
-.dialog-actions button {
+.dialog-actions button,
+#level-up-choices button,
+#secondary-weapon-choices button,
+.starting-weapon-choice,
+.shop-item button,
+.forge-fuse {
   margin-top: 12px;
-  padding: 10px 18px;
-  color: #e8e3d3;
-  background: #252538;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
+  padding: 10px 20px;
+  color: #dfe4ea;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 3%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2a323c 0%, #1a2028 100%);
+  border: 1px solid #5a6672;
+  border-radius: 3px;
   font: inherit;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(170 180 191 / 25%), 0 2px 4px rgb(0 0 0 / 40%);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 .game-actions button:hover,
-.dialog-actions button:hover {
-  background: #343450;
+.dialog-actions button:hover,
+#level-up-choices button:hover,
+#secondary-weapon-choices button:hover,
+.starting-weapon-choice:hover,
+.shop-item button:hover:not(:disabled),
+.forge-fuse:hover:not(:disabled) {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #37424e 0%, #232c36 100%);
+  border-color: #d4af37;
+  box-shadow: inset 0 1px 0 rgb(212 175 55 / 35%), 0 0 8px rgb(212 175 55 / 25%), 0 2px 4px rgb(0 0 0 / 40%);
+}
+
+.game-actions button:active,
+.dialog-actions button:active,
+#level-up-choices button:active,
+#secondary-weapon-choices button:active,
+.starting-weapon-choice:active,
+.shop-item button:active:not(:disabled),
+.forge-fuse:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 50%);
+}
+
+.game-actions button:disabled,
+.dialog-actions button:disabled,
+.shop-item button:disabled,
+.forge-fuse:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(60%);
 }
 
 #forge-open {
@@ -85,13 +138,14 @@ select:focus-visible {
   place-items: center;
   width: 20px;
   height: 20px;
-  color: #171821;
-  background: #e3c565;
-  border: 2px solid #171821;
+  color: #14100c;
+  background: #d4af37;
+  border: 2px solid #14100c;
   border-radius: 50%;
   font: bold 14px system-ui, sans-serif;
   line-height: 1;
   pointer-events: none;
+  box-shadow: 0 0 6px rgb(212 175 55 / 60%);
 }
 
 .forge-indicator[hidden] {
@@ -124,19 +178,19 @@ select:focus-visible {
 }
 
 .options-audio label {
-  color: #e8e3d3;
+  color: #dfe4ea;
   font-family: system-ui, sans-serif;
   font-size: 0.9rem;
 }
 
 .options-audio input[type="range"] {
   width: 100%;
-  accent-color: #c9a227;
+  accent-color: #d4af37;
   cursor: pointer;
 }
 
 .options-audio span {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.85rem;
   min-width: 3ch;
@@ -145,37 +199,85 @@ select:focus-visible {
 
 #options-status {
   min-height: 1.5em;
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
 }
 
 .main-menu-actions button {
   min-width: 140px;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
 }
 
-.dialog-actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
+/* ---- Steel dialog with brushed metal and corner rivets ---- */
 dialog {
   width: min(92vw, 760px);
   max-height: 85vh;
   overflow: auto;
-  padding: 24px;
-  color: #e8e3d3;
-  background: #171821;
-  border: 2px solid #c9a227;
-  border-radius: 8px;
+  padding: 28px;
+  color: #dfe4ea;
+  background:
+    radial-gradient(circle at 10px 10px, #9aa7b4 0 1.5px, #4a525c 1.5px 2.5px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #9aa7b4 0 1.5px, #4a525c 1.5px 2.5px, transparent 2.5px),
+    radial-gradient(circle at 10px calc(100% - 10px), #9aa7b4 0 1.5px, #4a525c 1.5px 2.5px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #9aa7b4 0 1.5px, #4a525c 1.5px 2.5px, transparent 2.5px),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 2%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #20262e 0%, #141a20 100%);
+  border: 2px solid #5a6672;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #2e3742, 0 0 24px rgb(0 0 0 / 80%), inset 0 0 40px rgb(0 0 0 / 30%);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity 0.2s ease, transform 0.2s ease, overlay 0.2s ease allow-discrete, display 0.2s ease allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 65%);
+  background: rgb(0 0 0 / 70%);
+  opacity: 0;
+  transition: opacity 0.2s ease, overlay 0.2s ease allow-discrete, display 0.2s ease allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Lighter backdrop for menu/shop so the animated scene shows through. */
+#main-menu-dialog::backdrop,
+#shop-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
 }
 
 dialog h2 {
   margin-top: 0;
-  color: #e3c565;
+  color: #d4af37;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 60%);
+  border-bottom: 1px solid #2e3742;
+  padding-bottom: 8px;
+  padding-right: 40px;
+}
+
+dialog h3 {
+  color: #c9a227;
 }
 
 #level-up-dialog {
@@ -206,20 +308,16 @@ dialog h2 {
   align-items: start;
   min-height: 120px;
   padding: 16px;
-  color: #e8e3d3;
-  background: #252538;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}
-
-#level-up-choices button:hover {
-  background: #343450;
+  text-align: left;
 }
 
 #level-up-choices button[hidden] {
   display: none;
+}
+
+#level-up-choices button.fusion-choice {
+  border-color: #d4af37;
+  box-shadow: inset 0 0 0 1px rgb(212 175 55 / 40%), 0 0 12px rgb(212 175 55 / 20%);
 }
 
 .upgrade-icon,
@@ -227,9 +325,9 @@ dialog h2 {
   display: block;
   width: 48px;
   height: 48px;
-  background: #171821;
-  border: 1px dashed #c9a227;
-  border-radius: 6px;
+  background: #10151a;
+  border: 1px dashed #5a6672;
+  border-radius: 3px;
 }
 
 .upgrade-choice-content,
@@ -252,17 +350,7 @@ dialog h2 {
   gap: 12px;
   min-width: 0;
   padding: 16px;
-  color: #e8e3d3;
-  background: #252538;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-#secondary-weapon-choices button:hover {
-  background: #343450;
 }
 
 #secondary-weapon-choices button[hidden] {
@@ -273,9 +361,9 @@ dialog h2 {
   display: block;
   width: 64px;
   height: 64px;
-  background: #171821;
-  border: 1px dashed #c9a227;
-  border-radius: 6px;
+  background: #10151a;
+  border: 1px dashed #5a6672;
+  border-radius: 3px;
 }
 
 .secondary-weapon-choice-content {
@@ -285,11 +373,12 @@ dialog h2 {
 }
 
 .secondary-weapon-name {
-  color: #e3c565;
+  color: #d4af37;
+  font-variant: small-caps;
 }
 
 .secondary-weapon-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.85rem;
   line-height: 1.35;
@@ -301,12 +390,12 @@ dialog h2 {
 }
 
 .secondary-weapon-stats .stats-row-label {
-  color: #b9b7c7;
+  color: #9aa4af;
 }
 
 .secondary-weapon-stats .stats-row-value {
   margin: 0;
-  color: #e8e3d3;
+  color: #dfe4ea;
   text-align: right;
 }
 
@@ -316,20 +405,31 @@ dialog h2 {
 
 #secondary-evolution-name {
   margin: 0 0 12px;
-  color: #e3c565;
+  color: #d4af37;
   font-size: 1.25rem;
+  font-variant: small-caps;
 }
 
 #secondary-evolution-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   line-height: 1.4;
 }
 
 .game-actions {
-  display: flex;
+  display: none;
   justify-content: center;
   gap: 12px;
+}
+
+/* Show action bar only during an active run. */
+body.in-run .game-actions {
+  display: flex;
+}
+
+/* Hide the game shell when not in a run — shows the menu scene instead. */
+body:not(.in-run) .game-shell {
+  display: none;
 }
 
 select {
@@ -337,10 +437,10 @@ select {
   width: 100%;
   margin: 8px 0 16px;
   padding: 10px;
-  color: #e8e3d3;
-  background: #252538;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
+  color: #dfe4ea;
+  background: #141a20;
+  border: 1px solid #5a6672;
+  border-radius: 3px;
   font: inherit;
 }
 
@@ -356,9 +456,9 @@ select {
   gap: 6px 16px;
   align-items: center;
   padding: 12px;
-  background: #252538;
-  border: 1px solid #454052;
-  border-radius: 6px;
+  background: linear-gradient(180deg, #1e242c 0%, #181e24 100%);
+  border: 1px solid #2e3742;
+  border-radius: 3px;
   text-align: left;
 }
 
@@ -372,8 +472,13 @@ select {
   grid-row: 1;
 }
 
+.shop-item-name {
+  color: #d4af37;
+  font-variant: small-caps;
+}
+
 .shop-item-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.9rem;
 }
@@ -381,39 +486,29 @@ select {
 .shop-item button {
   grid-column: 3;
   grid-row: 1;
-  padding: 10px;
-  color: #e8e3d3;
-  background: #343450;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.shop-item button:disabled,
-.dialog-actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  margin-top: 0;
+  padding: 8px 16px;
 }
 
 #shop-reset,
 #reset-confirm {
-  border-color: #b65c5c;
+  border-color: #8b3a3a;
+}
+
+#shop-reset:hover,
+#reset-confirm:hover {
+  border-color: #c94a4a;
+  box-shadow: inset 0 1px 0 rgb(201 74 74 / 30%), 0 0 8px rgb(201 74 74 / 20%), 0 2px 4px rgb(0 0 0 / 40%);
 }
 
 .fusion-legend {
-  color: #e3c565;
+  color: #d4af37;
   font-family: system-ui, sans-serif;
   font-size: 0.9rem;
 }
 
 .fusion-legend[hidden] {
   display: none;
-}
-
-#level-up-choices button.fusion-choice {
-  border-color: #e3c565;
-  box-shadow: inset 0 0 0 1px rgb(227 197 101 / 35%);
 }
 
 .starting-weapon-choices {
@@ -429,31 +524,21 @@ select {
   gap: 12px;
   min-width: 0;
   padding: 16px;
-  color: #e8e3d3;
-  background: #252538;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-.starting-weapon-choice:hover,
-.starting-weapon-choice.selected {
-  background: #343450;
 }
 
 .starting-weapon-choice.selected {
-  box-shadow: inset 0 0 0 1px #e3c565;
+  border-color: #d4af37;
+  box-shadow: inset 0 0 0 1px #d4af37, 0 0 12px rgb(212 175 55 / 30%);
 }
 
 .starting-weapon-icon {
   display: block;
   width: 64px;
   height: 64px;
-  background: #171821;
-  border: 1px dashed #c9a227;
-  border-radius: 6px;
+  background: #10151a;
+  border: 1px dashed #5a6672;
+  border-radius: 3px;
 }
 
 .starting-weapon-choice-content {
@@ -463,11 +548,12 @@ select {
 }
 
 .starting-weapon-name {
-  color: #e3c565;
+  color: #d4af37;
+  font-variant: small-caps;
 }
 
 .starting-weapon-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.85rem;
   line-height: 1.35;
@@ -483,18 +569,18 @@ select {
 }
 
 .starting-weapon-stats .stats-row-label {
-  color: #b9b7c7;
+  color: #9aa4af;
 }
 
 .starting-weapon-stats .stats-row-value {
   margin: 0;
-  color: #e8e3d3;
+  color: #dfe4ea;
   text-align: right;
 }
 
 #starting-weapon-status {
   min-height: 1.5em;
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
 }
 
@@ -507,7 +593,7 @@ select {
 }
 
 #forge-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
 }
 
@@ -522,9 +608,9 @@ select {
   grid-template-columns: 156px minmax(0, 1fr);
   gap: 16px;
   padding: 16px;
-  background: #252538;
-  border: 1px solid #454052;
-  border-radius: 6px;
+  background: linear-gradient(180deg, #1e242c 0%, #181e24 100%);
+  border: 1px solid #2e3742;
+  border-radius: 3px;
 }
 
 .forge-recipe-icons {
@@ -538,13 +624,13 @@ select {
   display: block;
   width: 48px;
   height: 48px;
-  background: #171821;
-  border: 1px dashed #c9a227;
-  border-radius: 6px;
+  background: #10151a;
+  border: 1px dashed #5a6672;
+  border-radius: 3px;
 }
 
 .forge-result-icon {
-  border-color: #7fc8f8;
+  border-color: #4a7a9a;
 }
 
 .forge-recipe-content {
@@ -555,26 +641,27 @@ select {
 
 .forge-recipe-name {
   margin: 0;
-  color: #e3c565;
+  color: #d4af37;
   font-size: 1.2rem;
+  font-variant: small-caps;
 }
 
 .forge-components {
   margin: 0;
-  color: #e8e3d3;
+  color: #dfe4ea;
   font-family: system-ui, sans-serif;
 }
 
 .forge-result {
   margin: 0;
-  color: #e3c565;
+  color: #d4af37;
   font-size: 1.1rem;
   font-weight: bold;
 }
 
 .forge-description {
   margin: 0;
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.9rem;
 }
@@ -583,41 +670,30 @@ select {
   display: inline-block;
   justify-self: start;
   padding: 6px 10px;
-  border: 1px solid #454052;
-  border-radius: 4px;
-  color: #b9b7c7;
+  border: 1px solid #2e3742;
+  border-radius: 3px;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.85rem;
 }
 
 .forge-status.ready {
-  border-color: #e3c565;
-  color: #e3c565;
+  border-color: #d4af37;
+  color: #d4af37;
 }
 
 .forge-status.complete {
-  border-color: #7fc8f8;
-  color: #7fc8f8;
+  border-color: #4a7a9a;
+  color: #6a9aba;
 }
 
 .forge-fuse {
   justify-self: start;
-  padding: 10px 18px;
-  color: #e8e3d3;
-  background: #343450;
-  border: 1px solid #c9a227;
-  border-radius: 6px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.forge-fuse:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  margin-top: 0;
 }
 
 .forge-empty {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
 }
 
@@ -643,15 +719,16 @@ select {
 
 .stats-section {
   padding: 10px 12px;
-  background: #252538;
-  border: 1px solid #454052;
-  border-radius: 6px;
+  background: #181e24;
+  border: 1px solid #2e3742;
+  border-radius: 3px;
 }
 
 .stats-section h3 {
   margin: 0 0 8px;
-  color: #e3c565;
+  color: #d4af37;
   font-size: 1rem;
+  font-variant: small-caps;
 }
 
 .stats-list {
@@ -668,32 +745,28 @@ select {
 }
 
 .stats-row dt {
-  color: #b9b7c7;
+  color: #9aa4af;
 }
 
 .stats-row dd {
   margin: 0;
-  color: #e8e3d3;
+  color: #dfe4ea;
   text-align: right;
 }
 
 .stats-row-updated {
-  border-radius: 4px;
-  background: rgb(127 200 248 / 8%);
+  border-radius: 3px;
+  background: rgb(106 154 186 / 10%);
 }
 
 .stats-row-updated dt {
-  color: #7fc8f8;
+  color: #6a9aba;
 }
 
 .stat-preview {
   margin-left: 6px;
-  color: #7fc8f8;
+  color: #6a9aba;
   white-space: nowrap;
-}
-
-#level-up-choices button {
-  text-align: left;
 }
 
 #level-up-choices button strong,
@@ -704,11 +777,12 @@ select {
 
 #level-up-choices button strong {
   margin-bottom: 6px;
-  color: #e3c565;
+  color: #d4af37;
+  font-variant: small-caps;
 }
 
 .upgrade-description {
-  color: #b9b7c7;
+  color: #9aa4af;
   font-family: system-ui, sans-serif;
   font-size: 0.85rem;
   line-height: 1.35;
@@ -716,12 +790,111 @@ select {
 
 .upgrade-effect {
   margin-top: 10px;
-  color: #7fc8f8;
+  color: #6a9aba;
   font-family: system-ui, sans-serif;
   font-size: 0.8rem;
   line-height: 1.4;
 }
 
+/* ---- End-of-run recap ---- */
+#game-over-recap {
+  max-height: 42vh;
+  overflow-y: auto;
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+#game-over-recap:empty {
+  display: none;
+}
+
+.recap-section {
+  padding: 10px 12px;
+  background: #181e24;
+  border: 1px solid #2e3742;
+  border-radius: 3px;
+}
+
+.recap-section h3 {
+  margin: 0 0 8px;
+  color: #d4af37;
+  font-size: 0.95rem;
+  font-variant: small-caps;
+}
+
+.recap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: #9aa4af;
+}
+
+.recap-row .recap-value {
+  color: #dfe4ea;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.recap-enemy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recap-enemy-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+/* ---- Corner X close button for closable dialogs ---- */
+.dialog-close-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #9aa4af;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: 22px/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.dialog-close-x:hover {
+  color: #d4af37;
+  border-color: #5a6672;
+  background: #181e24;
+}
+
+/* Rendered procedural icons replace the dashed placeholders. */
+.icon-rendered {
+  border: none;
+  background: transparent;
+}
+
+.icon-rendered canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pause-actions {
+  flex-direction: column;
+}
+
+/* ---- Responsive ---- */
 @media (max-height: 800px) {
   .game-shell {
     width: min(100%, calc(177.78vh - 180px));
@@ -813,62 +986,28 @@ select {
   }
 }
 
-/* End-of-run recap in the game-over dialog */
-#game-over-recap {
-  max-height: 42vh;
-  overflow-y: auto;
-  margin: 8px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-}
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop,
+  .dialog-close-x,
+  .game-actions button,
+  .dialog-actions button,
+  #level-up-choices button,
+  #secondary-weapon-choices button,
+  .starting-weapon-choice,
+  .shop-item button,
+  .forge-fuse {
+    transition: none;
+  }
 
-#game-over-recap:empty {
-  display: none;
-}
+  dialog {
+    transform: none;
+  }
 
-.recap-section {
-  padding: 10px 12px;
-  background: #252538;
-  border: 1px solid #454052;
-  border-radius: 6px;
-}
-
-.recap-section h3 {
-  margin: 0 0 8px;
-  color: #e3c565;
-  font-size: 0.95rem;
-}
-
-.recap-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 3px 0;
-  font-family: system-ui, sans-serif;
-  font-size: 0.85rem;
-  color: #b9b7c7;
-}
-
-.recap-row .recap-value {
-  color: #e8e3d3;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.recap-enemy-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.recap-enemy-icon {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-}
-
-.pause-actions {
-  flex-direction: column;
+  @starting-style {
+    dialog[open] {
+      transform: none;
+    }
+  }
 }
