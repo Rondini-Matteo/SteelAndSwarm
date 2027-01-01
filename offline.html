@@ -166,6 +166,10 @@ input:focus-visible {
   margin-top: 20px;
 }
 
+.level-up-reroll-actions {
+  justify-content: center;
+}
+
 .main-menu-actions {
   justify-content: center;
   flex-wrap: wrap;
@@ -300,6 +304,10 @@ dialog h3 {
 
 #level-up-layout .stats-panel {
   margin: 0;
+}
+
+#level-up-choice-panel {
+  min-width: 0;
 }
 
 #level-up-choices {
@@ -1086,10 +1094,15 @@ select {
       <p id="level-up-fusion-legend" class="fusion-legend" hidden>⚒ Fusion component — combine it at the Forge.</p>
       <div id="level-up-layout">
         <section id="level-up-stats" class="stats-panel" aria-label="Current run statistics" hidden></section>
-        <div id="level-up-choices">
-          <button type="button" data-choice="0"></button>
-          <button type="button" data-choice="1"></button>
-          <button type="button" data-choice="2"></button>
+        <div id="level-up-choice-panel">
+          <div id="level-up-choices">
+            <button type="button" data-choice="0"></button>
+            <button type="button" data-choice="1"></button>
+            <button type="button" data-choice="2"></button>
+          </div>
+          <div class="dialog-actions level-up-reroll-actions">
+            <button id="level-up-reroll" type="button">RE-ROLL (3)</button>
+          </div>
         </div>
       </div>
     </dialog>
@@ -2329,7 +2342,7 @@ const weaponConfig = {
       "upgrade": "piercing",
       "result": "impaler_longbow",
       "name": "Impaler Fusion",
-      "description": "Longbow + Piercing Bolts into the Impaler Longbow: double damage and massive piercing."
+      "description": "Longbow + Armor Piercing into the Impaler Longbow: double damage and massive piercing."
     }
   ]
 };
@@ -2464,9 +2477,12 @@ const enemyConfig = {
 
 const progressionConfig = {
   "choiceCount": 3,
+  "rerollsPerRun": 3,
   "xp": {
     "baseToNext": 20,
     "growth": 1.35,
+    "lateGrowth": 1.25,
+    "lateGrowthLevel": 20,
     "maxPickups": 120,
     "radius": 6,
     "magnetRadius": 110,
@@ -2489,7 +2505,7 @@ const progressionConfig = {
   "upgrades": [
     {
       "id": "damage",
-      "name": "Sharper Bolts",
+      "name": "Battle Fury",
       "description": "Deal 20% more damage.",
       "target": "weapon",
       "stat": "damage",
@@ -2551,8 +2567,8 @@ const progressionConfig = {
     },
     {
       "id": "piercing",
-      "name": "Piercing Bolts",
-      "description": "Projectiles pierce 1 additional enemy.",
+      "name": "Armor Piercing",
+      "description": "Attacks pierce 1 additional enemy.",
       "target": "weapon",
       "stat": "pierce",
       "operation": "add",
@@ -2629,6 +2645,8 @@ const waveConfig = {
   "maxActiveCap": 120,
   "hpMultiplierPerWave": 1.15,
   "speedMultiplierPerWave": 1.03,
+  "xpMultiplierPerWave": 1.08,
+  "xpMultiplierStartWave": 8,
   "spawnCountBase": 1,
   "spawnCountPerWave": 1,
   "maxSpawnCount": 5,
@@ -2734,8 +2752,8 @@ const shopConfig = {
       "id": "starting_damage",
       "type": "starting_upgrade",
       "upgradeId": "damage",
-      "name": "Starting Sharper Bolts",
-      "description": "Begin every run with one Sharper Bolts upgrade.",
+      "name": "Starting Battle Fury",
+      "description": "Begin every run with one Battle Fury upgrade.",
       "price": 35,
       "maxLevel": 1
     },
@@ -6454,12 +6472,24 @@ class Progression {
     let gained = 0;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
-      this.xpToNext = Math.floor(this.xpToNext * this.config.xp.growth);
       this.level++;
+      this.xpToNext = Math.floor(this.xpToNext * this.getGrowthForLevel(this.level));
       this.pendingLevels++;
       gained++;
     }
     return gained;
+  }
+
+  /**
+   * @param {number} level level that has just been reached
+   * @returns {number} growth to apply to the next XP requirement
+   */
+  getGrowthForLevel(level) {
+    const xp = this.config.xp;
+    const useLateGrowth = typeof xp.lateGrowthLevel === 'number'
+      && typeof xp.lateGrowth === 'number'
+      && level >= xp.lateGrowthLevel;
+    return useLateGrowth ? xp.lateGrowth : xp.growth;
   }
 
   /** @returns {boolean} whether a pending level was consumed */
@@ -7790,6 +7820,7 @@ function createSession({
   let bossRewardPending = false;
   let secondaryWeaponPending = false;
   let previousHp = player.hp;
+  let rerollsRemaining = progressionData.rerollsPerRun ?? 0;
 
   const showPendingEvolution = () => {
     if (!pendingEvolution || secondaryEvolutionDialog.isOpen || player.dead) return;
@@ -7840,8 +7871,9 @@ function createSession({
 
   // Single onKill handler that does everything
   enemies.onKill = (enemy) => {
-    // Spawn XP pickup
-    pickups.spawn(enemy.x, enemy.y, enemy.xpValue);
+    // Normal enemies scale with the wave; boss rewards remain unchanged.
+    const xpMultiplier = enemy.isBoss ? 1 : waves.getNormalEnemyXpMultiplier();
+    pickups.spawn(enemy.x, enemy.y, Math.round(enemy.xpValue * xpMultiplier));
     // Track kills per enemy type for the run recap
     const typeId = enemy.typeId || 'unknown';
     runStats.killsByType[typeId] = (runStats.killsByType[typeId] || 0) + 1;
@@ -7974,19 +8006,42 @@ function createSession({
       return;
     }
     if (audio) audio.play('levelUp');
-    levelUpDialog.show(progression.level, choices, (choice) => {
-      upgradeSystem.apply(choice);
-      forgeDialog.refreshAvailability();
-      progression.consumeLevelUp();
-      processBossRewards();
-    }, fusion.getFusionComponentIds(), {
-      sections: getStatsSections(),
-      getEffects: (choice) => upgradeSystem.getUpgradePreview(choice),
-      getLevelText: (choice) => {
-        const currentLevel = upgradeSystem.levels[choice.id] || 0;
-        return `Lv ${currentLevel}/${choice.maxLevel} → ${currentLevel + 1}/${choice.maxLevel}`;
-      },
-    });
+
+    const presentChoices = (currentChoices) => {
+      const currentIds = new Set(currentChoices.map((choice) => choice.id));
+      levelUpDialog.show(
+        progression.level,
+        currentChoices,
+        (choice) => {
+          upgradeSystem.apply(choice);
+          forgeDialog.refreshAvailability();
+          progression.consumeLevelUp();
+          processBossRewards();
+        },
+        fusion.getFusionComponentIds(),
+        {
+          sections: getStatsSections(),
+          getEffects: (choice) => upgradeSystem.getUpgradePreview(choice),
+          getLevelText: (choice) => {
+            const currentLevel = upgradeSystem.levels[choice.id] || 0;
+            return `Lv ${currentLevel}/${choice.maxLevel} → ${currentLevel + 1}/${choice.maxLevel}`;
+          },
+        },
+        {
+          remaining: rerollsRemaining,
+          canReroll: rerollsRemaining > 0 && upgradeSystem.hasAlternativeChoices(currentChoices),
+          onReroll: () => {
+            if (rerollsRemaining <= 0 || !upgradeSystem.hasAlternativeChoices(currentChoices)) return;
+            const nextChoices = upgradeSystem.getChoices(currentIds);
+            if (nextChoices.length === 0) return;
+            rerollsRemaining--;
+            presentChoices(nextChoices);
+          },
+        },
+      );
+    };
+
+    presentChoices(choices);
   };
 
   /**
@@ -8392,8 +8447,8 @@ class UpgradeSystem {
     this.syncSecondaryUpgrades();
   }
 
-  /** @returns {object[]} unique random upgrade choices */
-  getChoices() {
+  /** @returns {object[]} upgrades that can still be offered in this run */
+  getAvailableUpgrades() {
     const available = [];
     for (let index = 0; index < this.config.upgrades.length; index++) {
       const definition = this.config.upgrades[index];
@@ -8401,14 +8456,39 @@ class UpgradeSystem {
       const level = this.levels[definition.id] || 0;
       if (level < definition.maxLevel) available.push(definition);
     }
+    return available;
+  }
 
+  /**
+   * @param {Set<string>|string[]} [excludedIds] IDs to avoid when alternatives exist
+   * @returns {object[]} unique random upgrade choices
+   */
+  getChoices(excludedIds = null) {
+    const available = this.getAvailableUpgrades();
+    const excluded = new Set(excludedIds || []);
+    const preferred = available.filter((definition) => !excluded.has(definition.id));
+    const fallback = available.filter((definition) => excluded.has(definition.id));
     const choices = [];
-    while (choices.length < this.config.choiceCount && available.length > 0) {
-      const index = Math.min(available.length - 1, Math.floor(this.random() * available.length));
-      choices.push(available[index]);
-      available.splice(index, 1);
+
+    const takeRandom = (pool) => {
+      const index = Math.min(pool.length - 1, Math.floor(this.random() * pool.length));
+      choices.push(pool[index]);
+      pool.splice(index, 1);
+    };
+
+    while (choices.length < this.config.choiceCount && preferred.length > 0) {
+      takeRandom(preferred);
+    }
+    while (choices.length < this.config.choiceCount && fallback.length > 0) {
+      takeRandom(fallback);
     }
     return choices;
+  }
+
+  /** @param {object[]} currentChoices @returns {boolean} whether a different choice is available */
+  hasAlternativeChoices(currentChoices) {
+    const currentIds = new Set(currentChoices.map((choice) => choice.id));
+    return this.getAvailableUpgrades().some((definition) => !currentIds.has(definition.id));
   }
 
   /** @param {object} definition */
@@ -8747,6 +8827,13 @@ class WaveManager {
       }
       this.spawnTimer += this.interval;
     }
+  }
+
+  /** @returns {number} XP multiplier for normal enemies in the current wave */
+  getNormalEnemyXpMultiplier() {
+    const startWave = this.config.xpMultiplierStartWave ?? 1;
+    const multiplier = this.config.xpMultiplierPerWave ?? 1;
+    return Math.pow(multiplier, Math.max(0, this.wave - startWave));
   }
 
   /** @returns {number} wave progress percentage (0-100) */
@@ -9233,27 +9320,51 @@ function drawUpgradeIcon(context, id) {
 
   switch (id) {
     case 'damage': {
-      // Upward arrow: sharper bolts.
-      context.fillStyle = c.steel;
+      // Whetstone and blade: generic weapon damage, not projectile-specific.
+      context.fillStyle = c.brown;
       context.strokeStyle = c.outline;
       context.lineWidth = 1.5;
-      context.fillRect(21, 20, 6, 20);
-      context.strokeRect(21, 20, 6, 20);
-      context.fillStyle = c.gold;
       context.beginPath();
-      context.moveTo(24, 5);
-      context.lineTo(33, 21);
-      context.lineTo(15, 21);
+      context.moveTo(7, 31);
+      context.lineTo(32, 38);
+      context.lineTo(41, 29);
+      context.lineTo(16, 22);
       context.closePath();
       context.fill();
       context.stroke();
-      context.strokeStyle = c.parchment;
-      context.lineWidth = 2;
+      context.fillStyle = c.brownDark;
       context.beginPath();
-      context.moveTo(17, 34);
-      context.lineTo(21, 38);
-      context.moveTo(31, 34);
-      context.lineTo(27, 38);
+      context.moveTo(16, 22);
+      context.lineTo(41, 29);
+      context.lineTo(38, 33);
+      context.lineTo(14, 26);
+      context.closePath();
+      context.fill();
+
+      context.fillStyle = c.steel;
+      context.strokeStyle = c.outline;
+      context.beginPath();
+      context.moveTo(11, 23);
+      context.lineTo(32, 5);
+      context.lineTo(38, 9);
+      context.lineTo(18, 27);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = c.steelDark;
+      context.beginPath();
+      context.moveTo(18, 27);
+      context.lineTo(38, 9);
+      context.lineTo(35, 14);
+      context.lineTo(20, 29);
+      context.closePath();
+      context.fill();
+
+      starPath(context, 36, 9, 7, 2.5);
+      context.fillStyle = c.gold;
+      context.fill();
+      context.strokeStyle = c.goldDark;
+      context.lineWidth = 1;
       context.stroke();
       break;
     }
@@ -9330,28 +9441,38 @@ function drawUpgradeIcon(context, id) {
       break;
     }
     case 'piercing': {
-      // Horizontal arrow crossing a barrier.
-      context.strokeStyle = c.steelDark;
-      context.lineWidth = 2.5;
-      context.setLineDash([4, 3]);
-      context.beginPath();
-      context.moveTo(28, 8);
-      context.lineTo(28, 40);
+      // Cracked shield with a straight slash: armor piercing without bolts.
+      shieldPath(context, 24, 24, 1);
+      context.fillStyle = c.steelDark;
+      context.fill();
+      context.strokeStyle = c.outline;
+      context.lineWidth = 2;
       context.stroke();
-      context.setLineDash([]);
-      context.strokeStyle = c.steel;
+      shieldPath(context, 24, 24, 0.72);
+      context.fillStyle = c.steel;
+      context.fill();
+      context.strokeStyle = c.steelDark;
+      context.lineWidth = 1;
+      context.stroke();
+
+      context.strokeStyle = c.outline;
+      context.lineWidth = 6;
+      context.beginPath();
+      context.moveTo(10, 38);
+      context.lineTo(38, 10);
+      context.stroke();
+      context.strokeStyle = c.gold;
       context.lineWidth = 3;
       context.beginPath();
-      context.moveTo(6, 24);
-      context.lineTo(36, 24);
+      context.moveTo(10, 38);
+      context.lineTo(38, 10);
       context.stroke();
-      context.fillStyle = c.gold;
+      context.strokeStyle = c.parchment;
+      context.lineWidth = 1;
       context.beginPath();
-      context.moveTo(44, 24);
-      context.lineTo(34, 18);
-      context.lineTo(34, 30);
-      context.closePath();
-      context.fill();
+      context.moveTo(13, 35);
+      context.lineTo(35, 13);
+      context.stroke();
       break;
     }
     case 'field_dressing': {
@@ -11410,6 +11531,9 @@ class LevelUpDialog {
     this.buttons = Array.from(document.querySelectorAll('#level-up-choices button'));
     this.choices = [];
     this.onChoose = null;
+    this.rerollButton = document.querySelector('#level-up-reroll');
+    this.onReroll = null;
+    this.rerollsRemaining = 0;
     this.buttonListeners = [];
     this.previewListeners = [];
     this.handleCancel = (event) => event.preventDefault();
@@ -11426,6 +11550,12 @@ class LevelUpDialog {
       button.addEventListener('click', listener);
       this.addPreviewListeners(button, index);
     });
+    this.handleReroll = () => {
+      if (this.onReroll && this.rerollButton && !this.rerollButton.disabled) {
+        this.onReroll();
+      }
+    };
+    if (this.rerollButton) this.rerollButton.addEventListener('click', this.handleReroll);
     this.dialog.addEventListener('cancel', this.handleCancel);
   }
 
@@ -11479,10 +11609,16 @@ class LevelUpDialog {
    * @param {object[]} [stats.sections] display-ready stat sections
    * @param {(choice: object) => object[]} [stats.getEffects] structured upgrade preview provider
    * @param {(choice: object) => string} [stats.getLevelText] current/next level label provider
+   * @param {object} [reroll] reroll state and callback
+   * @param {number} [reroll.remaining] remaining rerolls in this run
+   * @param {boolean} [reroll.canReroll] whether a different choice is available
+   * @param {() => void} [reroll.onReroll] generate and display new choices
    */
-  show(level, choices, onChoose, fusionComponents = new Set(), stats = null) {
+  show(level, choices, onChoose, fusionComponents = new Set(), stats = null, reroll = null) {
     this.choices = choices;
     this.onChoose = onChoose;
+    this.onReroll = reroll && typeof reroll.onReroll === 'function' ? reroll.onReroll : null;
+    this.rerollsRemaining = reroll && typeof reroll.remaining === 'number' ? reroll.remaining : 0;
     this.statsSections = stats && Array.isArray(stats.sections) ? stats.sections : [];
     this.getUpgradeEffects = stats && typeof stats.getEffects === 'function'
       ? stats.getEffects
@@ -11493,6 +11629,18 @@ class LevelUpDialog {
     this.hoveredIndex = null;
     this.focusedIndex = null;
     this.activeEffects = [];
+    if (this.rerollButton) {
+      const hasReroll = Boolean(this.onReroll);
+      this.rerollButton.hidden = !hasReroll;
+      this.rerollButton.textContent = `RE-ROLL (${this.rerollsRemaining})`;
+      this.rerollButton.disabled = !hasReroll
+        || !(reroll && reroll.canReroll)
+        || this.rerollsRemaining <= 0;
+      this.rerollButton.setAttribute(
+        'aria-label',
+        `Re-roll upgrade choices. ${this.rerollsRemaining} rerolls remaining.`,
+      );
+    }
     if (this.statsContainer) {
       this.statsContainer.hidden = this.statsSections.length === 0;
       this.renderStats();
@@ -11551,9 +11699,10 @@ class LevelUpDialog {
     }
     if (this.fusionLegend) this.fusionLegend.hidden = !hasFusionComponent;
 
-    if (this.dialog.open) return;
-    if (typeof this.dialog.showModal === 'function') this.dialog.showModal();
-    else this.dialog.setAttribute('open', '');
+    if (!this.dialog.open) {
+      if (typeof this.dialog.showModal === 'function') this.dialog.showModal();
+      else this.dialog.setAttribute('open', '');
+    }
 
     for (let index = 0; index < this.buttons.length; index++) {
       if (!this.buttons[index].hidden) {
@@ -11568,6 +11717,7 @@ class LevelUpDialog {
     this.hoveredIndex = null;
     this.focusedIndex = null;
     this.activeEffects = [];
+    this.onReroll = null;
     if (typeof this.dialog.close === 'function') this.dialog.close();
     else this.dialog.removeAttribute('open');
   }
@@ -11582,6 +11732,7 @@ class LevelUpDialog {
       button.removeEventListener(type, listener);
     }
     this.previewListeners = [];
+    if (this.rerollButton) this.rerollButton.removeEventListener('click', this.handleReroll);
     this.dialog.removeEventListener('cancel', this.handleCancel);
     this.close();
   }
