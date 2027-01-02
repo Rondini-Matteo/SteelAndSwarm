@@ -5,6 +5,7 @@ import { SpatialHash } from '../core/spatialHash.js';
 import { createBounds, createArenaRenderer } from './arena.js';
 import { EnemyPool } from './enemies.js';
 import { ChestPool } from './chests.js';
+import { updateDamageOverTime } from './combat.js';
 import { EffectPool } from './effects.js';
 import { PickupPool } from './pickups.js';
 import { Progression } from './progression.js';
@@ -488,6 +489,7 @@ export function createSession({
       resolveProjectileCollisions(projectiles, enemies, spatialHash, combatContext);
       updateProjectileAuras(projectiles, enemies, spatialHash, deltaTime, combatContext);
       updateProjectileAuraBurn(projectiles, enemies, deltaTime, combatContext);
+      updateDamageOverTime(enemies, deltaTime, combatContext);
       secondaryWeapons.update(deltaTime, player, enemies, Math.random, combatContext, effects);
       effects.update(deltaTime);
 

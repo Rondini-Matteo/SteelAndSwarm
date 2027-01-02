@@ -20,6 +20,18 @@ export class Weapon {
   }
 
   /**
+   * Apply evolution-provided stat overrides to the primary definition
+   * (e.g. Judgment's Divine Judgment slam bolts). Evolution recipes are
+   * monotonic within a run (irreversible fusion, permanent secondary
+   * level), so overrides are applied once when the recipe activates.
+   * @param {object} overrides stat overrides from the evolution recipe
+   */
+  applyOverrides(overrides) {
+    Object.assign(this.definition, overrides);
+    this.cooldown = 0;
+  }
+
+  /**
    * Fire at the nearest active enemy when the cooldown is ready.
    * Projectile weapons fire pooled projectiles; melee weapons (arc slash or
    * AoE slam) resolve damage directly against enemies in range.
@@ -164,6 +176,8 @@ export class Weapon {
     } else if (this.definition.melee === 'aoe') {
       const radius = this.definition.radius;
       const stunDuration = this.definition.stun || 0;
+      // Divine Judgment: each slam calls a holy bolt on every stunned enemy.
+      const slamSmite = this.definition.slamSmite || null;
 
       // Area slams can disperse incoming enemy projectiles.
       const clearChance = this.definition.projectileClearChance || 0;
@@ -193,6 +207,20 @@ export class Weapon {
         }
         if (stunDuration > 0) {
           enemy.stunTimer = Math.max(enemy.stunTimer || 0, stunDuration);
+        }
+        if (slamSmite) {
+          damageEnemy(
+            enemy,
+            slamSmite.damage || this.definition.damage,
+            player,
+            enemies,
+            random,
+            onHit,
+            slamSmite.source || sourceName,
+          );
+          if (effects && typeof effects.spawnSmite === 'function') {
+            effects.spawnSmite(enemy.x, enemy.y, slamSmite.color);
+          }
         }
         hitCount++;
       }

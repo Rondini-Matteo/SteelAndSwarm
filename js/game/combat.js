@@ -134,3 +134,76 @@ export function applyChainLightning(
   }
   return jumps;
 }
+
+/**
+ * Apply or refresh a damage-over-time status effect (ignite or bleed) on an
+ * enemy. The status state lives on the enemy object itself (like stunTimer)
+ * and is ticked centrally by updateDamageOverTime, so every evolution damage
+ * source shares one infrastructure instead of parallel per-weapon systems.
+ * Reapplying the same kind refreshes the duration and adds a stack (up to
+ * maxStacks); switching kind restarts the status from one stack.
+ * @param {object} enemy target enemy
+ * @param {'ignite'|'bleed'} kind status kind, also used in the damage label
+ * @param {object} config status config: damageRatio, duration, tickRate, maxStacks, color
+ * @param {number} baseDamage damage value the status scales from
+ * @param {string} [source] damage source label for run recap tracking
+ */
+export function applyDamageOverTime(enemy, kind, config, baseDamage, source = '') {
+  if (!enemy || !enemy.active || !config) return;
+  const duration = Number(config.duration) || 3;
+  const tickRate = Number(config.tickRate) || 0.5;
+  const maxStacks = Math.max(1, Math.floor(Number(config.maxStacks) || 3));
+  if (enemy.dotKind !== kind || !enemy.dotStacks) {
+    enemy.dotKind = kind;
+    enemy.dotStacks = 1;
+    enemy.dotTimer = duration;
+    enemy.dotTickTimer = tickRate;
+  } else {
+    enemy.dotStacks = Math.min(maxStacks, enemy.dotStacks + 1);
+    enemy.dotTimer = duration;
+  }
+  enemy.dotTickRate = tickRate;
+  enemy.dotTickDamage = (Number(baseDamage) || 0) * (Number(config.damageRatio) || 0.25);
+  enemy.dotSource = source || '';
+  enemy.dotColor = config.color || enemy.dotColor || '#ff6b35';
+}
+
+/**
+ * Tick all active damage-over-time statuses (ignite, bleed) on enemies and
+ * clear them when they expire. Called once per frame from the session loop,
+ * like the projectile aura burn; damage goes through the shared damageEnemy
+ * rules, so status ticks can critically hit like any other source.
+ * @param {object} enemies EnemyPool
+ * @param {number} deltaTime elapsed seconds
+ * @param {object} [combat] shared player, random source, and hit events
+ */
+export function updateDamageOverTime(enemies, deltaTime, combat = {}) {
+  if (deltaTime <= 0) return;
+  const context = combat || {};
+  const player = context.player || null;
+  const random = typeof context.random === 'function' ? context.random : Math.random;
+  const onHit = typeof context.onHit === 'function' ? context.onHit : null;
+  const activeEnemies = enemies.getActiveEnemies();
+  for (let index = 0; index < activeEnemies.length; index++) {
+    const enemy = activeEnemies[index];
+    if (!enemy.active || !enemy.dotStacks) continue;
+    enemy.dotTimer -= deltaTime;
+    enemy.dotTickTimer -= deltaTime;
+    if (enemy.dotTimer <= 0) {
+      enemy.dotKind = '';
+      enemy.dotStacks = 0;
+      enemy.dotTimer = 0;
+      enemy.dotTickTimer = 0;
+      enemy.dotTickDamage = 0;
+      continue;
+    }
+    if (enemy.dotTickTimer <= 0) {
+      enemy.dotTickTimer += enemy.dotTickRate || 0.5;
+      const damage = (enemy.dotTickDamage || 0) * enemy.dotStacks;
+      if (damage > 0) {
+        const label = enemy.dotSource ? `${enemy.dotSource} ${enemy.dotKind}` : enemy.dotKind;
+        damageEnemy(enemy, damage, player, enemies, random, onHit, label);
+      }
+    }
+  }
+}

@@ -15,6 +15,9 @@ export class SecondaryEvolutionSystem {
     this.secondaryWeapons = secondaryWeapons;
     this.projectiles = projectiles;
     this.activeEvolution = null;
+    // Id of the recipe whose primaryOverrides were last applied to the
+    // primary weapon, so each recipe's overrides apply exactly once.
+    this.appliedPrimaryRecipeId = null;
   }
 
   /** @returns {object|null} active evolution recipe */
@@ -36,6 +39,19 @@ export class SecondaryEvolutionSystem {
     }
     if (this.projectiles && typeof this.projectiles.setProjectileAura === 'function') {
       this.projectiles.setProjectileAura(recipe && recipe.projectileAura ? recipe.projectileAura : null);
+    }
+    // Primary-side evolution effects (e.g. Divine Judgment slam bolts) apply
+    // once when the recipe activates. Evolutions are monotonic within a run
+    // (irreversible fusion, permanent secondary level), so no revert is needed.
+    const recipeId = recipe ? recipe.id : null;
+    if (recipeId !== this.appliedPrimaryRecipeId) {
+      this.appliedPrimaryRecipeId = recipeId;
+      if (
+        recipe && recipe.primaryOverrides
+        && this.primaryWeapon && typeof this.primaryWeapon.applyOverrides === 'function'
+      ) {
+        this.primaryWeapon.applyOverrides(recipe.primaryOverrides);
+      }
     }
     return changed ? recipe : null;
   }

@@ -236,6 +236,16 @@ export class EnemyPool {
         projBurnTickTimer: 0,
         projBurnDamage: 0,
         stunTimer: 0,
+        // Damage-over-time status (ignite/bleed), shared by all evolution
+        // sources; ticked centrally by combat.updateDamageOverTime.
+        dotKind: '',
+        dotStacks: 0,
+        dotTimer: 0,
+        dotTickTimer: 0,
+        dotTickRate: 0,
+        dotTickDamage: 0,
+        dotSource: '',
+        dotColor: '',
         // Visual-only movement animation state (reset on spawn).
         animation: null,
         animPhase: 0,
@@ -337,6 +347,15 @@ export class EnemyPool {
     enemy.projBurnTickTimer = 0;
     enemy.projBurnDamage = 0;
     enemy.stunTimer = 0;
+    // Reset damage-over-time status so pooled enemies don't carry it over.
+    enemy.dotKind = '';
+    enemy.dotStacks = 0;
+    enemy.dotTimer = 0;
+    enemy.dotTickTimer = 0;
+    enemy.dotTickRate = 0;
+    enemy.dotTickDamage = 0;
+    enemy.dotSource = '';
+    enemy.dotColor = '';
     // Movement animation setup: per-type config from enemies.json, with a
     // randomized starting phase so a crowd does not hop in lockstep.
     enemy.animation = type.animation || null;
@@ -575,6 +594,26 @@ export class EnemyPool {
       this.drawBossHpBar(context, enemy);
     }
     context.restore();
+
+    // Damage-over-time marker (ignite flame dot / bleed droplet) at the
+    // enemy's top-right, clear of the boss HP bar and the hop animation.
+    if (enemy.dotStacks > 0) {
+      const markerX = radius * 0.8;
+      const markerY = -radius * 0.8;
+      context.fillStyle = enemy.dotColor || '#ff6b35';
+      context.strokeStyle = enemy.outlineColor || '#20242a';
+      context.lineWidth = 1.5;
+      context.beginPath();
+      if (enemy.dotKind === 'bleed') {
+        context.moveTo(markerX, markerY - 5);
+        context.quadraticCurveTo(markerX + 4, markerY + 1, markerX, markerY + 4);
+        context.quadraticCurveTo(markerX - 4, markerY + 1, markerX, markerY - 5);
+      } else {
+        context.arc(markerX, markerY, 3.5, 0, Math.PI * 2);
+      }
+      context.fill();
+      context.stroke();
+    }
     context.restore();
   }
 

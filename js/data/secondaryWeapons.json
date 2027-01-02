@@ -201,6 +201,116 @@
           "color": "#ff6b35"
         }
       }
+    },
+    {
+      "id": "sunfire_smite",
+      "primary": "sunfire_crossbow",
+      "secondary": "divine_smite",
+      "secondaryLevel": 5,
+      "name": "Sunfire Smite",
+      "description": "Holy bolts explode on impact, igniting all enemies in the blast radius; the directly struck enemy also catches fire.",
+      "secondaryOverrides": {
+        "impactExplosion": {
+          "radius": 60,
+          "damageRatio": 0.5,
+          "ignite": {
+            "damageRatio": 0.4,
+            "duration": 3,
+            "tickRate": 0.5,
+            "maxStacks": 2,
+            "color": "#ff6b35"
+          }
+        }
+      }
+    },
+    {
+      "id": "judgment_of_the_order",
+      "primary": "impaler_longbow",
+      "secondary": "divine_smite",
+      "secondaryLevel": 5,
+      "name": "Judgment of the Order",
+      "description": "Holy bolts pierce in a line from the knight through the target, striking every enemy in their path.",
+      "secondaryOverrides": {
+        "piercingBolt": {
+          "width": 24
+        }
+      }
+    },
+    {
+      "id": "cinder_pack",
+      "primary": "sunfire_crossbow",
+      "secondary": "spirit_wolf",
+      "secondaryLevel": 5,
+      "name": "Cinder Pack",
+      "description": "The spectral wolf's bites ignite enemies, burning them over time.",
+      "secondaryOverrides": {
+        "biteIgnite": {
+          "damageRatio": 0.4,
+          "duration": 3,
+          "tickRate": 0.5,
+          "maxStacks": 3,
+          "color": "#ff6b35"
+        }
+      }
+    },
+    {
+      "id": "white_stag_hunt",
+      "primary": "impaler_longbow",
+      "secondary": "spirit_wolf",
+      "secondaryLevel": 5,
+      "name": "White Stag Hunt",
+      "description": "A second spectral wolf joins the hunt, choosing its own prey while the first keeps its target.",
+      "secondaryOverrides": {
+        "secondWolf": {
+          "damageRatio": 0.6,
+          "color": "#ffffff",
+          "shadowColor": "#c8c8c8",
+          "outlineColor": "#4a4a4a",
+          "eyeColor": "#e8f7ff"
+        }
+      }
+    },
+    {
+      "id": "bloodbound_hunt",
+      "primary": "executioner's_edge",
+      "secondary": "spirit_wolf",
+      "secondaryLevel": 5,
+      "name": "Bloodbound Hunt",
+      "description": "The wolf grows into a dire beast: its bites cause bleeding and restore the knight's HP.",
+      "secondaryOverrides": {
+        "biteBleed": {
+          "damageRatio": 0.35,
+          "duration": 4,
+          "tickRate": 1,
+          "maxStacks": 3,
+          "color": "#c0392b"
+        },
+        "biteLifesteal": 2,
+        "color": "#a04040",
+        "shadowColor": "#5a1f1f",
+        "outlineColor": "#2a0f0f",
+        "eyeColor": "#ffd166",
+        "visual": {
+          "bodyLength": 42,
+          "bodyWidth": 22,
+          "headRadius": 11
+        }
+      }
+    },
+    {
+      "id": "divine_judgment",
+      "primary": "judgment",
+      "secondary": "divine_smite",
+      "secondaryLevel": 5,
+      "name": "Divine Judgment",
+      "description": "Each Judgment slam calls a holy bolt down on every stunned enemy it hits.",
+      "primaryOverrides": {
+        "slamSmite": {
+          "damage": 25,
+          "color": "#ffe9a3",
+          "source": "Divine Judgment"
+        }
+      }
     }
   ]
 }

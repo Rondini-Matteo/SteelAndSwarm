@@ -1,5 +1,5 @@
 import { calculateUpgradeValue, roundToTwoDecimals } from './stats.js';
-import { damageEnemy } from './combat.js';
+import { applyDamageOverTime, damageEnemy } from './combat.js';
 import { drawProjectileShapes } from './projectiles.js';
 
 const AURA_FIELD = 'aura_field';
@@ -14,6 +14,24 @@ const CROSS_DIRECTIONS = [
 ];
 // Compensates for floating-point accumulation at damage tick boundaries.
 const TIME_EPSILON = 1e-9;
+
+/**
+ * @param {number} px point x
+ * @param {number} py point y
+ * @param {number} x1 segment start x
+ * @param {number} y1 segment start y
+ * @param {number} x2 segment end x
+ * @param {number} y2 segment end y
+ * @returns {number} distance from the point to the segment
+ */
+function distanceToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lengthSq = dx * dx + dy * dy;
+  let t = lengthSq > 0 ? ((px - x1) * dx + (py - y1) * dy) / lengthSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
 
 /**
  * Run-scoped secondary weapons. Only one weapon can be acquired per run.
@@ -54,16 +72,10 @@ export class SecondaryWeaponManager {
     this.burstFacingY = 1;
     // Visual-only clock for procedural animations (aura wave, burn flicker).
     this.elapsed = 0;
-    // Spirit Wolf roaming state (positional only; reset on acquisition).
-    this.wolfActive = false;
-    this.wolfX = 0;
-    this.wolfY = 0;
-    this.wolfFacingX = 1;
-    this.wolfFacingY = 0;
-    // Sticky target: the wolf keeps chasing this enemy until it dies.
-    this.wolfTarget = null;
-    // Horizontal flip sign for upright rendering (never rotates).
-    this.wolfFlip = 1;
+    // Spirit Wolf pack state: one entry per wolf, each with its own position,
+    // sticky target, bite cooldown, and optional palette overrides (reset on
+    // acquisition; the evolved White Stag Hunt fields a second wolf).
+    this.wolves = [];
     // Ghost charge timer: stores extra dodges on the player while hunting.
     this.phaseTimer = 0;
 
@@ -191,7 +203,13 @@ export class SecondaryWeaponManager {
     }
 
     if (this.evolution) {
-      Object.assign(this.definition, this.evolution.secondaryOverrides || {});
+      const overrides = { ...(this.evolution.secondaryOverrides || {}) };
+      // Nested visual blocks merge per-field so evolutions can restyle the
+      // wolf (e.g. the dire Bloodbound Hunt) without repeating every value.
+      if (overrides.visual) {
+        overrides.visual = { ...(this.definition.visual || {}), ...overrides.visual };
+      }
+      Object.assign(this.definition, overrides);
       if (this.evolution.projectileAura) {
         this.definition.projectileAura = this.evolution.projectileAura;
       }
@@ -236,8 +254,7 @@ export class SecondaryWeaponManager {
     this.reapplyUpgrades(this.upgradeLevels, this.upgradeDefinitions);
     this.auraTimer = 0;
     this.cooldown = 0;
-    this.wolfActive = false;
-    this.wolfTarget = null;
+    this.wolves = [];
     this.phaseTimer = 0;
     for (let index = 0; index < this.projectiles.length; index++) {
       this.projectiles[index].active = false;
@@ -378,14 +395,91 @@ export class SecondaryWeaponManager {
     // Keep the cooldown ready so the bolts land as soon as targets are in range.
     if (targets.length === 0) return;
     this.cooldown = this.definition.cooldown;
-    for (let index = 0; index < targets.length; index++) {
-      const target = targets[index];
-      damageEnemy(target, this.definition.damage, player, enemies, random, events && events.onHit, 'Divine Smite');
-      if (effects && typeof effects.spawnSmite === 'function') {
-        effects.spawnSmite(target.x, target.y, this.definition.color);
+    const sourceName = this.definition.name || 'Divine Smite';
+    const onHit = events && events.onHit;
+    const piercing = this.definition.piercingBolt;
+    if (piercing) {
+      // Judgment of the Order: one bolt pierces a line through the target.
+      this.smitePiercingLine(player, enemies, targets[0], piercing, sourceName, random, onHit, effects);
+    } else {
+      const explosion = this.definition.impactExplosion;
+      for (let index = 0; index < targets.length; index++) {
+        const target = targets[index];
+        damageEnemy(target, this.definition.damage, player, enemies, random, onHit, sourceName);
+        if (effects && typeof effects.spawnSmite === 'function') {
+          effects.spawnSmite(target.x, target.y, this.definition.color);
+        }
+        // Sunfire Smite: the impact explodes around the strike point.
+        if (explosion) {
+          this.smiteExplosion(target, explosion, player, enemies, random, onHit, sourceName, effects);
+        }
       }
     }
     if (this.onFire) this.onFire();
+  }
+
+  /**
+   * Evolved holy bolt (Judgment of the Order): the bolt pierces in a line
+   * from the knight through the primary target, extended to the smite range,
+   * and strikes every enemy within the bolt's width of that line.
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   * @param {object} target primary target the line aims through
+   * @param {object} piercing piercingBolt config from the evolution recipe
+   * @param {string} sourceName damage source label
+   */
+  smitePiercingLine(player, enemies, target, piercing, sourceName, random, onHit, effects) {
+    const dx = target.x - player.x;
+    const dy = target.y - player.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const range = this.definition.range;
+    const endX = player.x + (dx / length) * range;
+    const endY = player.y + (dy / length) * range;
+    const width = Number(piercing.width) || 20;
+    const activeEnemies = enemies.getActiveEnemies();
+    for (let index = 0; index < activeEnemies.length; index++) {
+      const enemy = activeEnemies[index];
+      if (!enemy.active) continue;
+      if (distanceToSegment(enemy.x, enemy.y, player.x, player.y, endX, endY) > width + enemy.radius) continue;
+      damageEnemy(enemy, this.definition.damage, player, enemies, random, onHit, sourceName);
+      if (effects && typeof effects.spawnSmite === 'function') {
+        effects.spawnSmite(enemy.x, enemy.y, this.definition.color);
+      }
+    }
+  }
+
+  /**
+   * Evolved holy bolt (Sunfire Smite): the impact explodes, damaging every
+   * other enemy in the blast radius and igniting all of them, including the
+   * directly struck target (which already took the direct hit).
+   * @param {object} target directly struck enemy (explosion center)
+   * @param {object} explosion impactExplosion config from the evolution recipe
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   * @param {string} sourceName damage source label
+   */
+  smiteExplosion(target, explosion, player, enemies, random, onHit, sourceName, effects) {
+    const radius = Number(explosion.radius) || 60;
+    const splashDamage = this.definition.damage * (Number(explosion.damageRatio) || 0.5);
+    const activeEnemies = enemies.getActiveEnemies();
+    for (let index = 0; index < activeEnemies.length; index++) {
+      const enemy = activeEnemies[index];
+      if (!enemy.active) continue;
+      const dx = enemy.x - target.x;
+      const dy = enemy.y - target.y;
+      const hitRadius = radius + enemy.radius;
+      if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
+      if (enemy !== target) {
+        damageEnemy(enemy, splashDamage, player, enemies, random, onHit, `${sourceName} explosion`);
+      }
+      if (explosion.ignite) {
+        applyDamageOverTime(enemy, 'ignite', explosion.ignite, this.definition.damage, sourceName);
+      }
+    }
+    if (effects && typeof effects.spawnSlamRing === 'function') {
+      const ringColor = explosion.ignite && explosion.ignite.color;
+      effects.spawnSlamRing(target.x, target.y, radius, ringColor || this.definition.color);
+    }
   }
 
   /**
@@ -401,20 +495,22 @@ export class SecondaryWeaponManager {
    */
   updateSpiritWolf(deltaTime, player, enemies, random = Math.random, events = null, effects = null) {
     const definition = this.definition;
-    const visual = definition.visual || {};
-    if (!this.wolfActive) {
-      this.wolfActive = true;
-      this.wolfX = player.x;
-      this.wolfY = player.y;
-      player.spiritDodges = 0;
+    // The evolved White Stag Hunt fields a second wolf; each wolf keeps its
+    // own position, sticky target, and bite cooldown.
+    const desiredWolves = definition.secondWolf ? 2 : 1;
+    while (this.wolves.length < desiredWolves) {
+      this.wolves.push(this.createWolfState(this.wolves.length, player));
     }
-    this.cooldown = Math.max(0, this.cooldown - deltaTime);
+    if (this.wolves.length > desiredWolves) this.wolves.length = desiredWolves;
 
-    // Sticky target: never switch prey while the locked enemy is alive.
-    let target = this.wolfTarget;
-    if (!target || !target.active) {
-      target = this.findNearestEnemy(player, enemies, definition.range);
-      this.wolfTarget = target;
+    let hunting = false;
+    for (let index = 0; index < this.wolves.length; index++) {
+      const wolf = this.wolves[index];
+      if (!wolf.target || !wolf.target.active) {
+        wolf.target = this.findNearestEnemy(player, enemies, definition.range);
+      }
+      if (wolf.target) hunting = true;
+      this.updateWolf(deltaTime, player, enemies, wolf, index, random, events, effects);
     }
 
     // Ghost charge: once the interval elapses while hunting, store an
@@ -428,7 +524,7 @@ export class SecondaryWeaponManager {
         this.phaseTimer = 0;
       } else {
         this.phaseTimer += deltaTime;
-        if (this.phaseTimer >= phaseInterval && target) {
+        if (this.phaseTimer >= phaseInterval && hunting) {
           this.phaseTimer = 0;
           player.spiritDodges = charges + 1;
           if (effects && typeof effects.spawnPhase === 'function') {
@@ -437,50 +533,127 @@ export class SecondaryWeaponManager {
         }
       }
     }
+  }
+
+  /**
+   * @param {number} index wolf index in the pack (0 is the original wolf)
+   * @param {object} player
+   * @returns {object} fresh wolf state
+   */
+  createWolfState(index, player) {
+    const second = index > 0 && this.definition.secondWolf ? this.definition.secondWolf : null;
+    return {
+      active: false,
+      x: player.x,
+      y: player.y,
+      facingX: 1,
+      facingY: 0,
+      // Horizontal flip sign for upright rendering (never rotates).
+      flip: 1,
+      // Sticky target: the wolf keeps chasing this enemy until it dies.
+      target: null,
+      cooldown: 0,
+      // Extra wolves may override palette and damage via the evolution data.
+      palette: second ? {
+        color: second.color,
+        shadowColor: second.shadowColor,
+        outlineColor: second.outlineColor,
+        eyeColor: second.eyeColor,
+      } : null,
+      damageRatio: second ? (Number(second.damageRatio) || 1) : 1,
+      // Extra wolves trot to a fixed offset around the knight while idle.
+      followAngle: index > 0 ? index * Math.PI : null,
+    };
+  }
+
+  /**
+   * Update one wolf: follow or chase its sticky target, bite when in reach,
+   * and apply evolution bite effects (ignite, bleed, lifesteal).
+   * @param {number} deltaTime elapsed seconds
+   * @param {object} player
+   * @param {object} enemies EnemyPool
+   * @param {object} wolf wolf state from createWolfState
+   * @param {number} index wolf index in the pack
+   */
+  updateWolf(deltaTime, player, enemies, wolf, index, random, events, effects) {
+    const definition = this.definition;
+    const visual = definition.visual || {};
+    if (!wolf.active) {
+      wolf.active = true;
+      wolf.x = player.x;
+      wolf.y = player.y;
+      if (index === 0) player.spiritDodges = 0;
+    }
+    wolf.cooldown = Math.max(0, wolf.cooldown - deltaTime);
+
+    let target = wolf.target;
+    if (!target || !target.active) {
+      target = this.findNearestEnemy(player, enemies, definition.range);
+      wolf.target = target;
+    }
 
     let goalX;
     let goalY;
     if (target) {
       goalX = target.x;
       goalY = target.y;
+    } else if (wolf.followAngle !== null) {
+      // Extra wolf: trot to its fixed offset around the knight while idle.
+      const followDistance = visual.followDistance || 42;
+      goalX = player.x + Math.cos(wolf.followAngle) * followDistance;
+      goalY = player.y + Math.sin(wolf.followAngle) * followDistance;
     } else {
       // No prey: trot after the knight until within following distance.
       const followDistance = visual.followDistance || 42;
-      const dx = player.x - this.wolfX;
-      const dy = player.y - this.wolfY;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= followDistance) {
-        goalX = this.wolfX;
-        goalY = this.wolfY;
+      const playerDistance = Math.hypot(player.x - wolf.x, player.y - wolf.y);
+      if (playerDistance <= followDistance) {
+        goalX = wolf.x;
+        goalY = wolf.y;
       } else {
         goalX = player.x;
         goalY = player.y;
       }
     }
 
-    const dx = goalX - this.wolfX;
-    const dy = goalY - this.wolfY;
+    const dx = goalX - wolf.x;
+    const dy = goalY - wolf.y;
     const distance = Math.hypot(dx, dy);
     if (distance > 0.001) {
       const speed = (player.speed || 0) * (definition.speedFactor || 1);
       const step = Math.min(distance, speed * deltaTime);
-      this.wolfX += (dx / distance) * step;
-      this.wolfY += (dy / distance) * step;
-      this.wolfFacingX = dx / distance;
-      this.wolfFacingY = dy / distance;
+      wolf.x += (dx / distance) * step;
+      wolf.y += (dy / distance) * step;
+      wolf.facingX = dx / distance;
+      wolf.facingY = dy / distance;
       // Update the horizontal flip only on significant sideways movement,
       // so vertical chases don't flicker the sprite.
-      if (Math.abs(this.wolfFacingX) > 0.2) this.wolfFlip = this.wolfFacingX < 0 ? -1 : 1;
+      if (Math.abs(wolf.facingX) > 0.2) wolf.flip = wolf.facingX < 0 ? -1 : 1;
     }
 
-    if (!target || this.cooldown > 0) return;
+    if (!target || wolf.cooldown > 0) return;
     const biteDistance = visual.bodyWidth / 2 + target.radius + (visual.biteRadiusPadding || 8) * 0.5;
-    const targetDx = target.x - this.wolfX;
-    const targetDy = target.y - this.wolfY;
+    const targetDx = target.x - wolf.x;
+    const targetDy = target.y - wolf.y;
     if (targetDx * targetDx + targetDy * targetDy > biteDistance * biteDistance) return;
 
-    this.cooldown = definition.cooldown;
-    damageEnemy(target, definition.damage, player, enemies, random, events && events.onHit, 'Spirit Wolf');
+    wolf.cooldown = definition.cooldown;
+    const sourceName = definition.name || 'Spirit Wolf';
+    const onHit = events && events.onHit;
+    damageEnemy(target, definition.damage * wolf.damageRatio, player, enemies, random, onHit, sourceName);
+    if (definition.biteIgnite) {
+      applyDamageOverTime(target, 'ignite', definition.biteIgnite, definition.damage, sourceName);
+    }
+    if (definition.biteBleed) {
+      applyDamageOverTime(target, 'bleed', definition.biteBleed, definition.damage, sourceName);
+    }
+    if (definition.biteLifesteal > 0 && player.hp < player.maxHp) {
+      const previousHp = player.hp;
+      player.hp = Math.min(player.maxHp, roundToTwoDecimals(player.hp + definition.biteLifesteal));
+      const healed = player.hp - previousHp;
+      if (healed > 0 && events && typeof events.onHeal === 'function') {
+        events.onHeal(player, healed);
+      }
+    }
     if (effects && typeof effects.spawnSlashArc === 'function') {
       // Pooled cel-shaded bite arc at the impact point, facing the target.
       const angle = Math.atan2(targetDy, targetDx);
@@ -490,7 +663,7 @@ export class SecondaryWeaponManager {
         angle,
         visual.biteArcWidth || 1.4,
         target.radius + (visual.biteRadiusPadding || 8),
-        definition.color,
+        (wolf.palette && wolf.palette.color) || definition.color,
       );
     }
     if (this.onFire) this.onFire();
@@ -885,22 +1058,27 @@ export class SecondaryWeaponManager {
     } else if (this.activeType === TWIN_SHOT) {
       // Twin Shot darts share the primary projectile renderer.
       drawProjectileShapes(context, this.projectiles, this.definition.color, this.definition.projectileShape || 'dot');
-    } else if (this.activeType === SPIRIT_WOLF && this.wolfActive) {
-      this.drawSpiritWolf(context);
+    } else if (this.activeType === SPIRIT_WOLF) {
+      for (let index = 0; index < this.wolves.length; index++) {
+        const wolf = this.wolves[index];
+        if (wolf.active) this.drawSpiritWolf(context, wolf);
+      }
     }
 
     context.restore();
   }
 
   /**
-   * Draw the spectral wolf upright in local space facing +x, mirrored
+   * Draw one spectral wolf upright in local space facing +x, mirrored
    * horizontally based on movement direction (never rotated, so it stays
    * upright like the other sprites). Flat cel-shaded base tone, one
    * hard-edged shadow tone, dark outline, and sine-gait legs.
-   * All sizes and colors come from the weapon definition's visual block.
+   * All sizes and colors come from the weapon definition's visual block,
+   * with per-wolf palette overrides for evolved pack members.
    * @param {CanvasRenderingContext2D} context
+   * @param {object} wolf wolf state from createWolfState
    */
-  drawSpiritWolf(context) {
+  drawSpiritWolf(context, wolf) {
     const definition = this.definition;
     const visual = definition.visual || {};
     const bodyLength = visual.bodyLength || 34;
@@ -911,14 +1089,15 @@ export class SecondaryWeaponManager {
     const legSwing = (visual.legSwing || 0.5) * legLength;
     const gaitPhase = this.elapsed * gaitFrequency;
 
-    const base = definition.color || '#bfe6ff';
-    const shadow = definition.shadowColor || '#7fa8cc';
-    const outline = definition.outlineColor || '#14100c';
-    const eye = definition.eyeColor || '#e8f7ff';
+    const palette = wolf.palette || {};
+    const base = palette.color || definition.color || '#bfe6ff';
+    const shadow = palette.shadowColor || definition.shadowColor || '#7fa8cc';
+    const outline = palette.outlineColor || definition.outlineColor || '#14100c';
+    const eye = palette.eyeColor || definition.eyeColor || '#e8f7ff';
 
     context.save();
-    context.translate(this.wolfX, this.wolfY);
-    context.scale(this.wolfFlip, 1);
+    context.translate(wolf.x, wolf.y);
+    context.scale(wolf.flip, 1);
     context.globalAlpha = visual.alpha ?? 0.85;
     context.lineJoin = 'round';
     context.lineCap = 'round';
