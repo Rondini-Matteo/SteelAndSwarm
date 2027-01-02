@@ -98,10 +98,24 @@ Instructions for the coding agent (Vibe Code) for developing **Steel & Swarm**: 
 - Secondaries (4): `aura_field`, `twin_shot`, `divine_smite` (periodic holy
   bolt at the toughest nearby enemy), `spirit_wolf` (spectral wolf that
   chases and bites nearby enemies).
-- Evolutions (evolved primary + secondary at level 5): keep the existing 4.
-  The old evolved primaries must also evolve with the NEW secondaries, each
-  combo with a unique name and effect (e.g. sunfire_crossbow + divine_smite,
-  impaler_longbow + spirit_wolf).
+- Evolutions (evolved primary + secondary at level 5): 16 total, defined
+  data-driven in `data/secondaryWeapons.json` under `evolutions`:
+  - impaler_longbow + twin_shot → Impaler Crossfire
+  - sunfire_crossbow + twin_shot → Sunfire Barrage
+  - impaler_longbow + aura_field → Impaler Aura Trail
+  - sunfire_crossbow + aura_field → Sunfire Aura Trail
+  - sunfire_crossbow + divine_smite → Sunfire Smite
+  - impaler_longbow + divine_smite → Judgment of the Order
+  - sunfire_crossbow + spirit_wolf → Cinder Pack
+  - impaler_longbow + spirit_wolf → White Stag Hunt
+  - executioner's_edge + spirit_wolf → Bloodbound Hunt
+  - judgment + divine_smite → Divine Judgment
+  - executioner's_edge + aura_field → Butcher's Field
+  - executioner's_edge + twin_shot → Bloodletting Volley
+  - executioner's_edge + divine_smite → Holy Execution
+  - judgment + aura_field → Seismic Field
+  - judgment + twin_shot → Concussive Volley
+  - judgment + spirit_wolf → Earthshaker Pack
 
 ### Meta-progression shop (persistent)
 - Persistence in `localStorage` with a prefixed key (`steel_swarm_save_v1`) and versioned schema.

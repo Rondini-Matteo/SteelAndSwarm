@@ -61,14 +61,70 @@ Dodge and critical chance are visible in the run statistics dialog.
 ## Fusion and Forge
 
 - **Crossbow + Quick Draw** evolves into the triple-shot Sunfire Crossbow.
-- **Longbow + Armor Piercing** evolves into the Impaler Longbow, with 48 base
-  damage and 5 base pierce. Other owned weapon upgrades are reapplied after the
-  evolution, and the consumed component cannot be recovered.
+- **Longbow + Armor Piercing** evolves into the Impaler Longbow, with 60 base
+  damage and 6 base pierce, firing a cross pattern of four arrows.
+- **Longsword + Cleave** evolves into the Executioner's Edge, a wide arc slash
+  that restores HP per enemy hit.
+- **War Mace + Quake** evolves into Judgment, a massive ground slam with a
+  larger radius, longer stun, and a good chance to disperse enemy projectiles.
+
+Other owned weapon upgrades are reapplied after the evolution, and the consumed
+component cannot be recovered.
 
 The Forge shows all recipes in one scrollable view. Each recipe includes
 reserved icon placeholders for the base weapon, required upgrade, and evolved
 result, plus its status and Fuse button. During level-up, a **⚒** marker and
 legend identify upgrades that can complete a fusion with the current weapon.
+
+## Weapons and evolutions
+
+All weapons and recipes are data-driven in `js/data/weapons.json` and
+`js/data/secondaryWeapons.json`.
+
+### Primary weapons
+
+| Weapon | Obtained via | Description |
+| --- | --- | --- |
+| Crossbow | Starting weapon | Fast single-bolt shots at the nearest enemy. |
+| Longbow | Shop unlock | Slower, harder-hitting arrows with one base pierce. |
+| Longsword | Shop unlock | Melee arc slash toward the nearest enemy. Short range, high damage. |
+| War Mace | Shop unlock | Ground slam AoE around the knight with a brief stun; may disperse enemy projectiles. |
+| Sunfire Crossbow | Crossbow + Quick Draw fusion | Triple-shot evolved crossbow with rapid fire. |
+| Impaler Longbow | Longbow + Armor Piercing fusion | Double damage and massive piercing; fires a cross pattern of four arrows. |
+| Executioner's Edge | Longsword + Cleave fusion | Wide arc slash that restores HP per enemy hit. |
+| Judgment | War Mace + Quake fusion | Massive ground slam with a larger radius, longer stun, and a good chance to disperse enemy projectiles. |
+
+### Secondary weapons
+
+Acquired after a boss defeat (one per run), with run-scoped levels 1-5.
+
+| Secondary | Description |
+| --- | --- |
+| Aura Field | Damages and ignites all enemies inside a circular field around the knight; higher levels increase damage, area, and tick speed. |
+| Twin Shot | Fires parallel projectiles; each projectile's first hit restores HP. Higher levels increase damage, firing speed, and projectile count. |
+| Divine Smite | Periodically calls holy bolts from the sky onto the toughest nearby enemies; bolts can critically hit. |
+| Spirit Wolf | A spectral wolf chases and bites nearby enemies and periodically charges an extra dodge. |
+
+### Evolutions (evolved primary + secondary at level 5)
+
+| Primary | Secondary | Evolution | Description |
+| --- | --- | --- | --- |
+| Impaler Longbow | Twin Shot | Impaler Crossfire | Twin Shot fires four diagonal shots rotated 45° from the Impaler Longbow's cardinal cross, covering the gaps between its shots. |
+| Sunfire Crossbow | Twin Shot | Sunfire Barrage | Twin Shot fires four sequential forward volleys of three projectiles each. |
+| Impaler Longbow | Aura Field | Impaler Aura Trail | The centered Aura Field remains active, and each Impaler Longbow projectile also carries a small damaging aura. |
+| Sunfire Crossbow | Aura Field | Sunfire Aura Trail | The centered Aura Field remains active, and each Sunfire Crossbow projectile also carries a small fiery damaging aura that ignites enemies. |
+| Sunfire Crossbow | Divine Smite | Sunfire Smite | Holy bolts explode on impact, igniting all enemies in the blast radius; the directly struck enemy also catches fire. |
+| Impaler Longbow | Divine Smite | Judgment of the Order | Holy bolts pierce in a line from the knight through the target, striking every enemy in their path. |
+| Sunfire Crossbow | Spirit Wolf | Cinder Pack | The spectral wolf's bites ignite enemies, burning them over time. |
+| Impaler Longbow | Spirit Wolf | White Stag Hunt | A second spectral wolf joins the hunt, choosing its own prey while the first keeps its target. |
+| Executioner's Edge | Spirit Wolf | Bloodbound Hunt | The wolf grows into a dire beast: its bites cause bleeding and restore the knight's HP. |
+| Judgment | Divine Smite | Divine Judgment | Each Judgment slam calls a holy bolt down on every stunned enemy it hits. |
+| Executioner's Edge | Aura Field | Butcher's Field | The Aura Field grows stronger (+30% radius and damage), and Executioner's Edge slashes cause enemies hit to bleed. |
+| Executioner's Edge | Twin Shot | Bloodletting Volley | Twin Shot projectiles cause enemies hit to bleed, and each hit restores more HP. |
+| Executioner's Edge | Divine Smite | Holy Execution | Each Executioner's Edge slash calls a holy bolt down on every enemy it hits. |
+| Judgment | Aura Field | Seismic Field | Aura Field damage ticks briefly stun every enemy caught in the field. |
+| Judgment | Twin Shot | Concussive Volley | Twin Shot projectiles briefly stun enemies on impact. |
+| Judgment | Spirit Wolf | Earthshaker Pack | The spirit wolf's bites briefly stun enemies. |
 
 ## Persistent save
 
@@ -100,7 +156,7 @@ choices to the mandatory pre-run weapon modal; the selected weapon is not saved.
 ## Secondary weapons and procedural audio
 
 After a boss defeat the player can acquire one secondary weapon per run (Aura
-Field or Twin Shot). The acquired weapon has run-scoped levels 1-5: every
+Field, Twin Shot, Divine Smite, or Spirit Wolf). The acquired weapon has run-scoped levels 1-5: every
 `bossDefeatsPerLevel` boss defeats (default 2, configured under `leveling` in
 `js/data/secondaryWeapons.json`) grants exactly one level up to the cap, and
 each weapon's `levelScaling` defines the per-level stat changes. Weapon-targeted
