@@ -204,12 +204,23 @@ export class SecondaryWeaponManager {
 
     if (this.evolution) {
       const overrides = { ...(this.evolution.secondaryOverrides || {}) };
+      // Multiplicative stat buffs (e.g. Butcher's Field aura) apply after
+      // level scaling and upgrades, on top of the flat overrides.
+      const multipliers = overrides.statMultipliers || null;
+      delete overrides.statMultipliers;
       // Nested visual blocks merge per-field so evolutions can restyle the
       // wolf (e.g. the dire Bloodbound Hunt) without repeating every value.
       if (overrides.visual) {
         overrides.visual = { ...(this.definition.visual || {}), ...overrides.visual };
       }
       Object.assign(this.definition, overrides);
+      if (multipliers) {
+        for (const stat of Object.keys(multipliers)) {
+          if (typeof this.definition[stat] === 'number') {
+            this.definition[stat] *= multipliers[stat];
+          }
+        }
+      }
       if (this.evolution.projectileAura) {
         this.definition.projectileAura = this.evolution.projectileAura;
       }
@@ -640,6 +651,11 @@ export class SecondaryWeaponManager {
     const sourceName = definition.name || 'Spirit Wolf';
     const onHit = events && events.onHit;
     damageEnemy(target, definition.damage * wolf.damageRatio, player, enemies, random, onHit, sourceName);
+    // Earthshaker Pack: wolf bites briefly stun.
+    const biteStun = definition.biteStun || 0;
+    if (biteStun > 0) {
+      target.stunTimer = Math.max(target.stunTimer || 0, biteStun);
+    }
     if (definition.biteIgnite) {
       applyDamageOverTime(target, 'ignite', definition.biteIgnite, definition.damage, sourceName);
     }
@@ -696,6 +712,11 @@ export class SecondaryWeaponManager {
       const hitRadius = radius + enemy.radius;
       if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
       damageEnemy(enemy, damage, player, enemies, random, events && events.onHit, 'Aura Field');
+      // Seismic Field: aura ticks briefly stun enemies in the field.
+      const auraStun = this.definition.auraStun || 0;
+      if (auraStun > 0) {
+        enemy.stunTimer = Math.max(enemy.stunTimer || 0, auraStun);
+      }
       const burn = this.definition.burn;
       if (burn) {
         if (!enemy.burnStacks || enemy.burnStacks <= 0) {
@@ -941,6 +962,22 @@ export class SecondaryWeaponManager {
 
         damageEnemy(enemy, projectile.damage, player, enemies, random, events && events.onHit, 'Twin Shot');
         this.healFromHit(player, projectile, events);
+        // Bloodletting Volley: projectiles cause bleeding on hit.
+        const projectileBleed = this.definition.projectileBleed;
+        if (projectileBleed) {
+          applyDamageOverTime(
+            enemy,
+            'bleed',
+            projectileBleed,
+            projectile.damage,
+            projectileBleed.source || this.definition.name || 'Twin Shot',
+          );
+        }
+        // Concussive Volley: projectiles briefly stun on impact.
+        const projectileStun = this.definition.projectileStun || 0;
+        if (projectileStun > 0) {
+          enemy.stunTimer = Math.max(enemy.stunTimer || 0, projectileStun);
+        }
         hitEnemies.add(hitKey);
         if (projectile.pierce > 0) projectile.pierce -= 1;
         else projectile.active = false;

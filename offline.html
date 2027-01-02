@@ -3356,6 +3356,97 @@ const secondaryWeaponConfig = {
           "source": "Divine Judgment"
         }
       }
+    },
+    {
+      "id": "butchers_field",
+      "primary": "executioner's_edge",
+      "secondary": "aura_field",
+      "secondaryLevel": 5,
+      "name": "Butcher's Field",
+      "description": "The Aura Field grows stronger (+30% radius and damage), and Executioner's Edge slashes cause enemies hit to bleed.",
+      "secondaryOverrides": {
+        "statMultipliers": {
+          "radius": 1.3,
+          "damage": 1.3
+        }
+      },
+      "primaryOverrides": {
+        "slashBleed": {
+          "damageRatio": 0.3,
+          "duration": 4,
+          "tickRate": 1,
+          "maxStacks": 3,
+          "color": "#c0392b",
+          "source": "Butcher's Field"
+        }
+      }
+    },
+    {
+      "id": "bloodletting_volley",
+      "primary": "executioner's_edge",
+      "secondary": "twin_shot",
+      "secondaryLevel": 5,
+      "name": "Bloodletting Volley",
+      "description": "Twin Shot projectiles cause enemies hit to bleed, and each hit restores more HP.",
+      "secondaryOverrides": {
+        "lifestealPerShot": 1.5,
+        "projectileBleed": {
+          "damageRatio": 0.3,
+          "duration": 4,
+          "tickRate": 1,
+          "maxStacks": 3,
+          "color": "#c0392b",
+          "source": "Bloodletting Volley"
+        }
+      }
+    },
+    {
+      "id": "holy_execution",
+      "primary": "executioner's_edge",
+      "secondary": "divine_smite",
+      "secondaryLevel": 5,
+      "name": "Holy Execution",
+      "description": "Each Executioner's Edge slash calls a holy bolt down on every enemy it hits.",
+      "primaryOverrides": {
+        "slashSmite": {
+          "damage": 20,
+          "color": "#ffe9a3",
+          "source": "Holy Execution"
+        }
+      }
+    },
+    {
+      "id": "seismic_field",
+      "primary": "judgment",
+      "secondary": "aura_field",
+      "secondaryLevel": 5,
+      "name": "Seismic Field",
+      "description": "Aura Field damage ticks briefly stun every enemy caught in the field.",
+      "secondaryOverrides": {
+        "auraStun": 0.25
+      }
+    },
+    {
+      "id": "concussive_volley",
+      "primary": "judgment",
+      "secondary": "twin_shot",
+      "secondaryLevel": 5,
+      "name": "Concussive Volley",
+      "description": "Twin Shot projectiles briefly stun enemies on impact.",
+      "secondaryOverrides": {
+        "projectileStun": 0.3
+      }
+    },
+    {
+      "id": "earthshaker_pack",
+      "primary": "judgment",
+      "secondary": "spirit_wolf",
+      "secondaryLevel": 5,
+      "name": "Earthshaker Pack",
+      "description": "The spirit wolf's bites briefly stun enemies.",
+      "secondaryOverrides": {
+        "biteStun": 0.4
+      }
     }
   ]
 };
@@ -8087,12 +8178,23 @@ class SecondaryWeaponManager {
 
     if (this.evolution) {
       const overrides = { ...(this.evolution.secondaryOverrides || {}) };
+      // Multiplicative stat buffs (e.g. Butcher's Field aura) apply after
+      // level scaling and upgrades, on top of the flat overrides.
+      const multipliers = overrides.statMultipliers || null;
+      delete overrides.statMultipliers;
       // Nested visual blocks merge per-field so evolutions can restyle the
       // wolf (e.g. the dire Bloodbound Hunt) without repeating every value.
       if (overrides.visual) {
         overrides.visual = { ...(this.definition.visual || {}), ...overrides.visual };
       }
       Object.assign(this.definition, overrides);
+      if (multipliers) {
+        for (const stat of Object.keys(multipliers)) {
+          if (typeof this.definition[stat] === 'number') {
+            this.definition[stat] *= multipliers[stat];
+          }
+        }
+      }
       if (this.evolution.projectileAura) {
         this.definition.projectileAura = this.evolution.projectileAura;
       }
@@ -8523,6 +8625,11 @@ class SecondaryWeaponManager {
     const sourceName = definition.name || 'Spirit Wolf';
     const onHit = events && events.onHit;
     damageEnemy(target, definition.damage * wolf.damageRatio, player, enemies, random, onHit, sourceName);
+    // Earthshaker Pack: wolf bites briefly stun.
+    const biteStun = definition.biteStun || 0;
+    if (biteStun > 0) {
+      target.stunTimer = Math.max(target.stunTimer || 0, biteStun);
+    }
     if (definition.biteIgnite) {
       applyDamageOverTime(target, 'ignite', definition.biteIgnite, definition.damage, sourceName);
     }
@@ -8579,6 +8686,11 @@ class SecondaryWeaponManager {
       const hitRadius = radius + enemy.radius;
       if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
       damageEnemy(enemy, damage, player, enemies, random, events && events.onHit, 'Aura Field');
+      // Seismic Field: aura ticks briefly stun enemies in the field.
+      const auraStun = this.definition.auraStun || 0;
+      if (auraStun > 0) {
+        enemy.stunTimer = Math.max(enemy.stunTimer || 0, auraStun);
+      }
       const burn = this.definition.burn;
       if (burn) {
         if (!enemy.burnStacks || enemy.burnStacks <= 0) {
@@ -8824,6 +8936,22 @@ class SecondaryWeaponManager {
 
         damageEnemy(enemy, projectile.damage, player, enemies, random, events && events.onHit, 'Twin Shot');
         this.healFromHit(player, projectile, events);
+        // Bloodletting Volley: projectiles cause bleeding on hit.
+        const projectileBleed = this.definition.projectileBleed;
+        if (projectileBleed) {
+          applyDamageOverTime(
+            enemy,
+            'bleed',
+            projectileBleed,
+            projectile.damage,
+            projectileBleed.source || this.definition.name || 'Twin Shot',
+          );
+        }
+        // Concussive Volley: projectiles briefly stun on impact.
+        const projectileStun = this.definition.projectileStun || 0;
+        if (projectileStun > 0) {
+          enemy.stunTimer = Math.max(enemy.stunTimer || 0, projectileStun);
+        }
         hitEnemies.add(hitKey);
         if (projectile.pierce > 0) projectile.pierce -= 1;
         else projectile.active = false;
@@ -10471,6 +10599,10 @@ class Weapon {
     const chainConfig = combatContext ? combatContext.chainConfig : null;
     const runStats = combatContext ? combatContext.runStats : null;
     const sourceName = this.definition.name || 'Melee weapon';
+    // Butcher's Field: arc slashes cause bleeding; Holy Execution: arc
+    // slashes call a holy bolt on every enemy hit.
+    const slashBleed = this.definition.slashBleed || null;
+    const slashSmite = this.definition.slashSmite || null;
     let hitCount = 0;
 
     if (this.definition.melee === 'arc') {
@@ -10518,6 +10650,29 @@ class Weapon {
             random,
             combatContext,
           );
+        }
+        if (slashBleed) {
+          applyDamageOverTime(
+            enemy,
+            'bleed',
+            slashBleed,
+            this.definition.damage,
+            slashBleed.source || sourceName,
+          );
+        }
+        if (slashSmite) {
+          damageEnemy(
+            enemy,
+            slashSmite.damage || this.definition.damage,
+            player,
+            enemies,
+            random,
+            onHit,
+            slashSmite.source || sourceName,
+          );
+          if (effects && typeof effects.spawnSmite === 'function') {
+            effects.spawnSmite(enemy.x, enemy.y, slashSmite.color);
+          }
         }
         hitCount++;
 

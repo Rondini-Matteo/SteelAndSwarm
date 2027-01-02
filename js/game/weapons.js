@@ -1,4 +1,4 @@
-import { applyChainLightning, damageEnemy } from './combat.js';
+import { applyChainLightning, applyDamageOverTime, damageEnemy } from './combat.js';
 
 /** Automatic weapon logic and irreversible fusion recipes. */
 export class Weapon {
@@ -115,6 +115,10 @@ export class Weapon {
     const chainConfig = combatContext ? combatContext.chainConfig : null;
     const runStats = combatContext ? combatContext.runStats : null;
     const sourceName = this.definition.name || 'Melee weapon';
+    // Butcher's Field: arc slashes cause bleeding; Holy Execution: arc
+    // slashes call a holy bolt on every enemy hit.
+    const slashBleed = this.definition.slashBleed || null;
+    const slashSmite = this.definition.slashSmite || null;
     let hitCount = 0;
 
     if (this.definition.melee === 'arc') {
@@ -162,6 +166,29 @@ export class Weapon {
             random,
             combatContext,
           );
+        }
+        if (slashBleed) {
+          applyDamageOverTime(
+            enemy,
+            'bleed',
+            slashBleed,
+            this.definition.damage,
+            slashBleed.source || sourceName,
+          );
+        }
+        if (slashSmite) {
+          damageEnemy(
+            enemy,
+            slashSmite.damage || this.definition.damage,
+            player,
+            enemies,
+            random,
+            onHit,
+            slashSmite.source || sourceName,
+          );
+          if (effects && typeof effects.spawnSmite === 'function') {
+            effects.spawnSmite(enemy.x, enemy.y, slashSmite.color);
+          }
         }
         hitCount++;
 
