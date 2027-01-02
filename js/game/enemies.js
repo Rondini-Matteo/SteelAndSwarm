@@ -89,6 +89,30 @@ class EnemyProjectilePool {
   }
 
   /**
+   * Deactivate enemy projectiles within a radius, each independently with
+   * the given probability (area attacks that disperse incoming shots).
+   * @param {number} x center x
+   * @param {number} y center y
+   * @param {number} radius clear radius in pixels
+   * @param {number} [chance] probability (0-1) that each projectile vanishes
+   * @param {() => number} [random]
+   */
+  clearInRadius(x, y, radius, chance = 1, random = Math.random) {
+    const radiusSq = radius * radius;
+    for (let index = 0; index < this.items.length; index++) {
+      const projectile = this.items[index];
+      if (!projectile.active) continue;
+      const dx = projectile.x - x;
+      const dy = projectile.y - y;
+      if (dx * dx + dy * dy > radiusSq) continue;
+      if (random() < chance) {
+        projectile.active = false;
+        projectile.ownerId = null;
+      }
+    }
+  }
+
+  /**
    * @param {number} deltaTime
    * @param {object} player
    * @param {() => number} random

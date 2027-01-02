@@ -2339,11 +2339,12 @@ const weaponConfig = {
     "war_mace": {
       "id": "war_mace",
       "name": "War Mace",
-      "description": "Ground slam AoE around the knight with a brief stun.",
+      "description": "Ground slam AoE around the knight with a brief stun; may disperse enemy projectiles.",
       "damage": 25,
       "cooldown": 1.1,
       "radius": 110,
       "stun": 0.35,
+      "projectileClearChance": 0.1,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -2442,11 +2443,12 @@ const weaponConfig = {
     "judgment": {
       "id": "judgment",
       "name": "Judgment",
-      "description": "Massive ground slam with a larger radius and longer stun.",
+      "description": "Massive ground slam with a larger radius, longer stun, and a good chance to disperse enemy projectiles.",
       "damage": 40,
       "cooldown": 0.9,
       "radius": 154,
       "stun": 0.5,
+      "projectileClearChance": 0.3,
       "melee": "aoe",
       "maxProjectiles": 1,
       "projectileRadius": 1,
@@ -5348,6 +5350,30 @@ class EnemyProjectilePool {
       if (!projectile.active || projectile.ownerId !== ownerId) continue;
       projectile.ownerId = null;
       if (random() < chance) projectile.active = false;
+    }
+  }
+
+  /**
+   * Deactivate enemy projectiles within a radius, each independently with
+   * the given probability (area attacks that disperse incoming shots).
+   * @param {number} x center x
+   * @param {number} y center y
+   * @param {number} radius clear radius in pixels
+   * @param {number} [chance] probability (0-1) that each projectile vanishes
+   * @param {() => number} [random]
+   */
+  clearInRadius(x, y, radius, chance = 1, random = Math.random) {
+    const radiusSq = radius * radius;
+    for (let index = 0; index < this.items.length; index++) {
+      const projectile = this.items[index];
+      if (!projectile.active) continue;
+      const dx = projectile.x - x;
+      const dy = projectile.y - y;
+      if (dx * dx + dy * dy > radiusSq) continue;
+      if (random() < chance) {
+        projectile.active = false;
+        projectile.ownerId = null;
+      }
     }
   }
 
@@ -10075,6 +10101,12 @@ class Weapon {
     } else if (this.definition.melee === 'aoe') {
       const radius = this.definition.radius;
       const stunDuration = this.definition.stun || 0;
+
+      // Area slams can disperse incoming enemy projectiles.
+      const clearChance = this.definition.projectileClearChance || 0;
+      if (clearChance > 0 && enemies.projectiles && typeof enemies.projectiles.clearInRadius === 'function') {
+        enemies.projectiles.clearInRadius(player.x, player.y, radius, clearChance, random);
+      }
 
       for (let index = 0; index < activeEnemies.length; index++) {
         const enemy = activeEnemies[index];

@@ -165,6 +165,12 @@ export class Weapon {
       const radius = this.definition.radius;
       const stunDuration = this.definition.stun || 0;
 
+      // Area slams can disperse incoming enemy projectiles.
+      const clearChance = this.definition.projectileClearChance || 0;
+      if (clearChance > 0 && enemies.projectiles && typeof enemies.projectiles.clearInRadius === 'function') {
+        enemies.projectiles.clearInRadius(player.x, player.y, radius, clearChance, random);
+      }
+
       for (let index = 0; index < activeEnemies.length; index++) {
         const enemy = activeEnemies[index];
         const dx = enemy.x - player.x;
